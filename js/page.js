@@ -9,7 +9,7 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------------------------------------------------------------- ce que le visiteur a déjà ouvert */
 const CLE = "noel24", garde = (() => { try { return JSON.parse(localStorage.getItem(CLE)) ?? {}; } catch { return {}; } })(), vus = new Set(garde.vus ?? []);
-if (garde.ouvert && !garde.v) garde.skill = 1; garde.v = 2; // venu avant la surprise : il garde le skill
+if (vus.size < 24) delete garde.skill; garde.v = 2; // le nom du cadeau ne se montre qu'une fois ouvert
 const retenir = () => { try { localStorage.setItem(CLE, JSON.stringify({ ...garde, vus: [...vus] })); } catch { /* navigation privée */ } };
 
 /* ---------------------------------------------------------------- les cases */
@@ -31,7 +31,7 @@ const caseDe = (ancre) => $(`#cases [data-ancre="${ancre}"]`);
 const gagnes = () => vus.size + (garde.skill ? 1 : 0);
 /** le grand cadeau : fermé tant qu'il reste une case, puis il s'illumine et s'ouvre */
 const cadeau = caseDe("skill"), etiquette = $(".titre", cadeau), pret = () => !!garde.skill || vus.size >= 24, reste = () => `ncore ${24 - vus.size}\u00a0case${vus.size < 23 ? "s" : ""}`, suite = () => (pret() ? TOUS : mots);
-const emballer = () => { etiquette.textContent = garde.skill ? "Le skill" : "Surprise"; cadeau.classList.remove("dit"); cadeau.setAttribute("aria-label", garde.skill ? "Le skill creation-3d" : pret() ? "Ta surprise est prête" : `Surprise, e${reste()} à ouvrir`); $("#vers-skill").hidden = !garde.skill; };
+const emballer = () => { if (garde.skill && !cadeau.classList.contains("vue")) { $(".dedans-case", cadeau).innerHTML = `<img src="clips/final.webp" alt="" decoding="async">${nomDe(FINAL)}`; cadeau.classList.add("vue"); } etiquette.textContent = "Surprise"; cadeau.classList.remove("dit"); cadeau.setAttribute("aria-label", garde.skill ? "Le skill creation-3d" : pret() ? "Ta surprise est prête" : `Surprise, e${reste()} à ouvrir`); $("#vers-skill").hidden = !garde.skill; };
 const remuer = (images, ms) => (calme ? null : cadeau.animate(images, { duration: ms, easing: "ease-in-out" }));
 const attendre25 = () => { etiquette.textContent = "E" + reste(); cadeau.classList.add("dit"); remuer([0, -4, 4, -3.5, 3, -1.5, 0].map((d) => ({ transform: `rotate(${d}deg)` })), 520); clearTimeout(cadeau._m); cadeau._m = setTimeout(emballer, 2400); };
 const feter = () => { remuer([0, -3, 3, -4, 4, -5, 5, 0].map((d, i) => ({ transform: `scale(${1 + i * 0.012}) rotate(${d}deg)` })), 1300); setTimeout(() => { if (!racine.classList.contains("dedans")) pousser(FINAL); }, calme ? 600 : 1300); };
