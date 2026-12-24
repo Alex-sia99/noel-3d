@@ -1,6 +1,6 @@
-"""Fabrique ce qui se déduit du reste : le lexique du skill et l'archive à télécharger.
+"""Fabrique ce qui se déduit du reste : le lexique du skill.
    python -X utf8 outils/construire.py"""
-import json, os, zipfile
+import json, os
 
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL = os.path.join(ICI, "skills", "creation-3d")
@@ -52,16 +52,4 @@ def lexique():
             L.append("| **%s**%s | %s | %s → %s | %s |" % (t["mot"], en, t["def"], t["sans"], t["avec"], t["dire"]))
     open(os.path.join(SKILL, "references", "lexique.md"), "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
 
-HORS = {"node_modules", "sortie", ".git", "build", "__pycache__", "package-lock.json.bak"}
-def archive():
-    but = os.path.join(ICI, "telecharger", "creation-3d.zip"); n = 0
-    os.makedirs(os.path.dirname(but), exist_ok=True)
-    with zipfile.ZipFile(but, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for r, ds, fs in os.walk(SKILL):
-            ds[:] = sorted(x for x in ds if x not in HORS)
-            for x in sorted(fs):
-                p = os.path.join(r, x)
-                z.write(p, "creation-3d/" + os.path.relpath(p, SKILL).replace(os.sep, "/")); n += 1
-    print("telecharger/creation-3d.zip : %d fichiers, %.0f Ko" % (n, os.path.getsize(but) / 1024))
-
-lexique(); archive()
+lexique()

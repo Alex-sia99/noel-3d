@@ -4,7 +4,7 @@
  */
 import * as fs from "fs";
 import { solve, DIM } from "../src/kit/pose";
-import { T, jeu } from "../src/jeu";
+import { T, ecran, jeu } from "../src/jeu";
 
 const SR = 48000, DUREE = 9; fs.mkdirSync("public/sons", { recursive: true });
 let g = 7; const bruit = () => { g = (g * 16807) % 2147483647; return (g / 2147483647) * 2 - 1; };
@@ -32,6 +32,6 @@ ecrire("musique", DUREE, (t) => notes.reduce((s, n) => (t >= n.t && t < n.t + 1.
 /** instants où un pied se pose : lus dans le jeu, pas tapés à la main */
 const pas: number[] = []; const bas = (t: number, c: "L" | "R") => { const e = jeu(t), a = solve(e.pose)[c].ankle; return a.y + e.pos[1] < DIM.ankle + 0.03; };
 for (const c of ["L", "R"] as const) for (let t = 1 / 60; t < T.arrive; t += 1 / 60) if (bas(t, c) && !bas(t - 1 / 60, c)) pas.push(t);
-const effets = [...pas.sort((a, b) => a - b).map((t, i) => ({ fichier: `sons/pas${i % 3}.wav`, t, gain: -7 })), { fichier: "sons/elan.wav", t: T.decolle - 0.12, gain: -6 }, { fichier: "sons/eclat.wav", t: T.pose, gain: -3 }, { fichier: "sons/choc.wav", t: T.touche, gain: -1 }, { fichier: "sons/pas1.wav", t: T.repose, gain: -4 }];
+const effets = [...pas.sort((a, b) => a - b).map((t, i) => ({ fichier: `sons/pas${i % 3}.wav`, t, gain: -7 })), { fichier: "sons/elan.wav", t: T.decolle - 0.12, gain: -6 }, { fichier: "sons/eclat.wav", t: T.pose, gain: -3 }, { fichier: "sons/choc.wav", t: T.touche, gain: -1 }, { fichier: "sons/pas1.wav", t: ecran(T.repose), gain: -4 }];
 fs.writeFileSync("public/son.json", JSON.stringify({ duree: DUREE, musique: { fichier: "sons/musique.wav", gain: -9 }, effets, voix: [] }, null, 1));
 console.log(`${effets.length} effets posés, pas à ${pas.map((x) => x.toFixed(2)).join(" ")} s`);

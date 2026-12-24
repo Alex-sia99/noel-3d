@@ -3,3 +3,4 @@ import { Config } from "@remotion/cli/config";
 Config.setChromiumOpenGlRenderer("angle");
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
+Config.setDelayRenderTimeoutInMilliseconds(120000);   // première image longue sur un ordinateur modeste : sans ça, échec au bout de 30 s

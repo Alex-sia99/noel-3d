@@ -7,25 +7,19 @@ Deux choses dans la boîte :
 
 ## Installer le skill
 
-**La plus simple** : ouvre Claude Code dans ton projet et colle ceci.
+Colle ce prompt dans Claude Code :
 
-> Installe le skill « creation-3d » du dépôt https://github.com/Alex-sia99/noel-3d dans le dossier `.claude/skills` de ce projet, puis dis-moi ce qu'il sait faire.
-
-**À la main** : télécharge [creation-3d.zip](https://alex-sia99.github.io/noel-3d/telecharger/creation-3d.zip), décompresse-le, et mets le dossier `creation-3d` dans `.claude/skills/` de ton projet (ou dans `.claude/skills/` de ton dossier personnel pour l'avoir partout). Relance Claude Code.
-
-**En une ligne**, si tu utilises git :
-
-```bash
-git clone --depth 1 https://github.com/Alex-sia99/noel-3d.git && mkdir -p .claude/skills && cp -r noel-3d/skills/creation-3d .claude/skills/
+```text
+Installe le skill creation-3d du dépôt https://github.com/Alex-sia99/noel-3d dans .claude/skills, puis rends-moi son film d'exemple.
 ```
+
+Le dépôt : https://github.com/Alex-sia99/noel-3d
 
 Il faut [Node 20 ou plus](https://nodejs.org) et [FFmpeg](https://ffmpeg.org/download.html). Blender est facultatif : il sert aux personnages réalistes.
 
 ## Premier essai
 
-> Avec le skill creation-3d, copie le projet de départ dans un dossier « mon-film », installe-le et rends-moi l'exemple.
-
-Le résultat dure neuf secondes : un bonhomme arrive dans la neige, prend son élan, pose l'étoile, et le sapin s'allume. Ensuite, demande-lui ce que tu veux :
+Le film d'exemple dure neuf secondes : un bonhomme arrive dans la neige, prend son élan, pose l'étoile, et le sapin s'allume. Ensuite, demande-lui ce que tu veux :
 
 > Remplace le sapin par une fusée. Il allume la mèche, il recule, elle décolle. Je veux de l'anticipation, un arrêt sur contact au décollage, et un liseré bleu sur lui.
 

@@ -42,7 +42,7 @@ La personne qui te parle n'est pas forcément technique. Elle décrit un résult
 2. **Écrire** le script : une réplique par ligne, et pour chaque réplique ce qu'on voit ([02](references/02-histoire-et-minutage.md)).
 3. **Minuter** : `node outils/voix.js script.json --muet` donne tout de suite une timeline gratuite. La vraie voix vient quand le texte ne bouge plus.
 4. **Poser le jeu** : qui est où, dans quelle pose, à l'instant `t`, dans un fichier sans React (`src/jeu.ts`).
-5. **Contrôler le corps** : `npx tsx outils/controle-corps.ts` jusqu'à 0 défaut, avant toute image.
+5. **Contrôler le corps** : `npx tsx outils/controle-corps.ts` jusqu'à 0 défaut, avant toute image. Puis `npx tsx outils/controle-cadre.ts` : tête, pieds et sujet restent à l'écran.
 6. **Une image par plan**, regardée et décrite. Corriger la composition et la lumière ici, pas après le rendu.
 7. **Ajouter le poids et l'air** : anticipation, arrêt sur contact, poussière, liseré, halo ([08](references/08-impact-et-effets.md), [09](references/09-image-finale.md)).
 8. **Sons** posés sur les instants du jeu, puis mixage.
@@ -53,13 +53,15 @@ La personne qui te parle n'est pas forcément technique. Elle décrit un résult
 
 ```bash
 cp -r .claude/skills/creation-3d/projet mon-film     # Windows : copier le dossier « projet » du skill
-cd mon-film && npm install
+cd mon-film
+npm install
 npm run studio                                       # aperçu en direct dans le navigateur
-npx tsx outils/sons.ts && node outils/mixer.js       # les sons de l'exemple, fabriqués en code
+npx tsx outils/sons.ts                               # les sons de l'exemple, fabriqués en code
+node outils/mixer.js                                 # leur mixage
 node outils/rendre.js Exemple                        # le film → sortie/Exemple.mp4
 ```
 
-L'exemple dure neuf secondes : un bonhomme arrive dans la neige, prend son élan, pose l'étoile et le sapin s'allume. Tout y est : marche sans glissement, anticipation, arrêt sur contact, secousse, lumière qui réagit, sons calés. Le lire est la meilleure introduction. Il faut Node 20 ou plus, et `ffmpeg` avec `ffprobe` accessibles dans le terminal.
+L'exemple dure neuf secondes : un bonhomme arrive dans la neige, prend son élan, pose l'étoile et le sapin s'allume. Tout y est : marche sans glissement, anticipation, arrêt sur contact, secousse, lumière qui réagit, sons calés. Le lire est la meilleure introduction. Il faut Node 20 ou plus, et `ffmpeg` avec `ffprobe` accessibles dans le terminal. Le premier rendu télécharge un navigateur : c'est normal, et une seule fois. Ne pas lancer `npm audit fix --force`, qui casse les versions.
 
 ## Façon de travailler avec la personne
 

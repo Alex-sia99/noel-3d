@@ -5,7 +5,7 @@
  */
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import { spawn, spawnSync } from "node:child_process"; import { fileURLToPath } from "node:url";
 const ici = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIME = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json; charset=utf-8", woff2: "font/woff2", png: "image/png", jpg: "image/jpeg", svg: "image/svg+xml", mp4: "video/mp4", zip: "application/zip", webp: "image/webp" };
+const MIME = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json; charset=utf-8", woff2: "font/woff2", png: "image/png", jpg: "image/jpeg", svg: "image/svg+xml", mp4: "video/mp4", webp: "image/webp" };
 const doublure = (p, strict) => {
   const f = path.join(ici, p); if (fs.existsSync(f) || strict) return f; const m = p.match(/clips\/([a-z0-9-]+?)(-p)?\.(mp4|webp)$/); if (!m) return f; const e = path.join(ici, ".essai/clips"), direct = path.join(e, path.basename(p)); if (fs.existsSync(direct)) return direct;
   const n = [...m[1]].reduce((a, c) => a + c.charCodeAt(0), 0) % 3; return path.join(e, `essai-${n + 1}${m[2] ?? ""}.${m[3]}`);

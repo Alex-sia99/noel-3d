@@ -10,6 +10,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 
 export type FX = { ao?: number; aoR?: number; haze?: number; hazeColor?: string; rays?: number; bloom?: number; bloomT?: number; surf?: number; sat?: number; contrast?: number; vignette?: number; rim?: number; impact?: number; impactD?: number };
+/** liseré de COULEUR posé sur un seul sujet : `dir` = d'où il vient (derrière le sujet), `centre` + `rayon` = la bulle qu'il éclaire */
+export type Lisere = { couleur: string; force?: number; dir: [number, number, number]; centre: [number, number, number]; rayon?: number };
 export const FX_DAY: Required<FX> = { ao: 1, aoR: 0.7, haze: 0.0042, hazeColor: "#bcd6ef", rays: 0.05, bloom: 0.12, bloomT: 0.98, surf: 1, sat: 1.06, contrast: 0.12, vignette: 0.16, rim: 0.9, impact: 0, impactD: 4.5 };
 export const FX_NIGHT: Required<FX> = { ...FX_DAY, haze: 0.005, hazeColor: "#16224a", rays: 0.025, bloom: 0.2, bloomT: 0.62, sat: 1.12, vignette: 0.24 };
 
@@ -58,7 +60,7 @@ vec3 vp(vec2 q){ vec4 h = iP * vec4(vec3(q, texture2D(tD, q).x) * 2.0 - 1.0, 1.0
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
 const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
 
-export const PostFX: React.FC<{ fx?: FX }> = ({ fx }) => {
+export const PostFX: React.FC<{ fx?: FX; lisere?: Lisere }> = ({ fx, lisere }) => {
   const { gl, scene, camera, size } = useThree();
   const p = { ...FX_DAY, ...fx };
   const W = size.width, H = size.height;
@@ -90,19 +92,20 @@ void main(){ vec2 uc = u + px * 0.5; float z = texture2D(tD, uc).x; vec3 P = vp(
   if (!(ao >= 0.0 && ao <= 1.0)) ao = 1.0; if (!(lit >= 0.0 && lit < 100.0)) lit = 0.0;
   gl_FragColor = vec4(ao, lit, 0.0, 1.0); }`, { ...D, cW: { value: new THREE.Matrix4() }, sM: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2(1 / W, 1 / H) }, aoR: { value: 0.7 }, P11: { value: 1 }, rays: { value: 0 }, L: { value: new THREE.Vector3() }, tS: { value: null } });
     const mix = pass(`varying vec2 u; ${DEPTH}
-uniform sampler2D tC, tA; uniform vec2 px; uniform float ao, haze, rays, rim, P11; uniform vec3 hz, sun, Lv;
+uniform sampler2D tC, tA; uniform vec2 px; uniform float ao, haze, rays, rim, P11, lR; uniform vec3 hz, sun, Lv, lC, lV, lP;
 bool bad(vec3 v){ float m = v.r + v.g + v.b; return !(m >= -1.0 && m < 6e4); }
 void main(){ vec3 c = texture2D(tC, u).rgb; if (bad(c)) c = texture2D(tC, u + px * vec2(2.0, 0.0)).rgb; if (bad(c)) c = texture2D(tC, u - px * vec2(2.0, 2.0)).rgb; if (bad(c)) c = vec3(0.0);
   float z = texture2D(tD, u).x, d = -vp(u).z, w = 0.0; vec2 s = vec2(0.0);
   for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec2 q = u + vec2(x, y) * px * 2.0; float k = exp(-abs(-vp(q).z - d) * 6.0 / (1.0 + d * 0.15)) + 1e-4; s += texture2D(tA, q).rg * k; w += k; }
   s /= w; bool sky = z > 0.99999;
   if (!sky && rim > 0.0) { vec2 o = Lv.xy * vec2(px.x / px.y, 1.0) * min(0.022 * P11 / d, 0.02); float zo = -vp(u + o).z; c += c * sun * rim * smoothstep(0.35, 1.2, zo - d) * (1.0 - smoothstep(14.0, 30.0, d)) * smoothstep(0.15, 0.6, length(Lv.xy)); }
+  if (!sky && lR > 0.0) { vec2 o = lV.xy * vec2(px.x / px.y, 1.0) * min(0.02 * P11 / d, 0.018); float zo = -vp(u + o).z; c += lC * smoothstep(0.35, 1.2, zo - d) * (1.0 - smoothstep(lR * 0.8, lR, length(vp(u) - lP))) * smoothstep(0.1, 0.4, length(lV.xy)); }
   if (!sky) { c *= mix(vec3(1.0), mix(vec3(0.30, 0.26, 0.42), vec3(1.0), s.x), ao); c = mix(c, hz, (1.0 - exp(-max(d - 10.0, 0.0) * haze)) * 0.38); }
-  c += sun * s.y * rays; if (bad(c)) c = vec3(0.0); gl_FragColor = vec4(c, 1.0); }`, { ...D, tC: { value: main.texture }, tA: { value: half.texture }, px: { value: new THREE.Vector2(1 / W, 1 / H) }, ao: { value: 1 }, haze: { value: 0 }, rim: { value: 0 }, P11: { value: 1 }, Lv: { value: new THREE.Vector3() }, rays: { value: 0 }, hz: { value: new THREE.Color() }, sun: { value: new THREE.Color() } });
+  c += sun * s.y * rays; if (bad(c)) c = vec3(0.0); gl_FragColor = vec4(c, 1.0); }`, { ...D, tC: { value: main.texture }, tA: { value: half.texture }, px: { value: new THREE.Vector2(1 / W, 1 / H) }, ao: { value: 1 }, haze: { value: 0 }, rim: { value: 0 }, P11: { value: 1 }, Lv: { value: new THREE.Vector3() }, rays: { value: 0 }, hz: { value: new THREE.Color() }, sun: { value: new THREE.Color() }, lR: { value: 0 }, lC: { value: new THREE.Color() }, lV: { value: new THREE.Vector3() }, lP: { value: new THREE.Vector3() } });
     const out = pass(`varying vec2 u; uniform sampler2D tC; uniform float sat, con, vig, imp, iD; ${DEPTH.replace(/float ign[^\n]*/, "")}
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main(){ vec3 c = max(texture2D(tC, u).rgb, 0.0); vec2 q = u - 0.5; c *= 1.0 - vig * smoothstep(0.25, 0.75, length(q));
-  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, sat); c = clamp(c, 0.0, 1.0);
+  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, sat); float mx = max(c.r, max(c.g, c.b)); if (mx > 0.85) { float v = 0.85 + 0.15 * (1.0 - exp(-(mx - 0.85) / 0.15)); c = mix(vec3(v), c * v / mx, 1.0 / (1.0 + 0.12 * (mx - 0.85))); } c = clamp(c, 0.0, 1.0);
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); c = mix(c, c * c * (3.0 - 2.0 * c), con);
   if (imp > 0.5) { float l = smoothstep(0.30, 0.36, dot(c, vec3(0.3, 0.59, 0.11))), near = 1.0 - step(iD + 1.2, -vp(u).z); vec2 r = (u - 0.5) * vec2(1.78, 1.0); float an = atan(r.y, r.x), sp = fract(sin(floor(an * 38.0) * 91.7) * 4375.5);
     float ray = step(0.42 + 0.5 * sp, length(r) + 0.12 * abs(fract(an * 38.0) - 0.5)); l = mix(1.0 - ray, 1.0 - l, near); c = vec3(imp > 1.5 ? 1.0 - l : l); }
@@ -121,6 +124,7 @@ void main(){ vec3 c = max(texture2D(tC, u).rgb, 0.0); vec2 q = u - 0.5; c *= 1.0
     R.D.iP.value.copy(cam.projectionMatrixInverse); a.cW.value.copy(cam.matrixWorld); a.P11.value = cam.projectionMatrix.elements[5]; a.aoR.value = p.aoR;
     a.rays.value = S ? p.rays : 0; if (S) { a.sM.value.copy(S.shadow.matrix); a.tS.value = S.shadow.map!.depthTexture; a.L.value.copy(S.position).sub(S.target.position).normalize(); m.sun.value.copy(S.color); m.Lv.value.copy(a.L.value).transformDirection(cam.matrixWorldInverse); }
     m.rim.value = S ? p.rim : 0; m.P11.value = a.P11.value;
+    m.lR.value = lisere ? lisere.rayon ?? 1.3 : 0; if (lisere) { m.lC.value.set(lisere.couleur).multiplyScalar(lisere.force ?? 1); m.lV.value.set(...lisere.dir).normalize().transformDirection(cam.matrixWorldInverse); m.lP.value.set(...lisere.centre).applyMatrix4(cam.matrixWorldInverse); }
     R.aux.uniformsNeedUpdate = true;
     if (S) blit(R.aux, R.half); else { const cc = gl.getClearColor(new THREE.Color()), ca = gl.getClearAlpha(); gl.setRenderTarget(R.half); gl.setClearColor("#ff0000", 1); gl.clear(); gl.setClearColor(cc, ca); }
     m.ao.value = p.ao; m.haze.value = p.haze; m.rays.value = S ? p.rays : 0; m.hz.value.set(p.hazeColor); blit(R.mix, R.comp);

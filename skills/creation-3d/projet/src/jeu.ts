@@ -12,6 +12,9 @@ import { atterrit, ecrase, tempsFige } from "./kit/impact";
 export const T = { arrive: 2.4, elan: 2.75, decolle: 3.2, pose: 3.52, touche: 3.84, hop: 4.6, repose: 5.0, salue: 5.25, titre: 5.4 };
 export const SAPIN: V3 = [1.42, 0, 0];
 export const POINTE = 2.1;
+/** arrêt sur contact, en secondes ; après T.touche, l'écran a ce retard sur l'action : passer par `ecran` pour poser un son ou une caméra */
+export const GEL = 0.09;
+export const ecran = (action: number) => (action > T.touche ? action + GEL : action);
 const G = 9.81, ARRET = 0.6;
 /** 3 cycles de marche + 0,3 : à cette phase, un pied est posé sous le bassin et l'autre passe à côté. S'arrêter là = aucun pied qui glisse */
 const TRAJET = 1.1 * 3.3, FREIN = 0.5;
@@ -22,8 +25,8 @@ const trajet = (t: number) => { const v = TRAJET / (T.arrive - FREIN / 2), a = T
 const chute = (t: number, a: number, b: number) => (t > a && t < b ? (G / 2) * (t - a) * (b - t) : 0);
 
 export type Etat = { pos: V3; angle: number; pose: Pose; visage: Visage; echelle: [number, number, number] };
-export const jeu = (ecran: number): Etat => {
-  const t = tempsFige(ecran, T.touche, 0.09);                       // hit stop à l'atterrissage
+export const jeu = (tEcran: number): Etat => {
+  const t = tempsFige(tEcran, T.touche, GEL);                       // hit stop à l'atterrissage
   // corps : marche → debout → accroupi (anticipation) → saut → réception → petit saut de joie qui le tourne vers nous
   let p: Pose = mix(walk(trajet(t)), stand({ breathe: Math.sin(t * 2.1) }), doux(T.arrive, T.arrive + 0.22, t));
   const plie = fenetre(T.elan, T.decolle - 0.1, T.decolle - 0.08, T.decolle + 0.02, t) + 0.7 * fenetre(T.touche - 0.01, T.touche + 0.1, T.touche + 0.16, T.touche + 0.5, t)
@@ -48,4 +51,11 @@ export const jeu = (ecran: number): Etat => {
   visage = { ...visage, ouvert: (visage.ouvert ?? 1) * cligne(t, 1) };
   const etire = 0.08 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - T.decolle) / (T.touche - T.decolle))));
   return { pos, angle: melange(Math.PI / 2, 0.12, doux(T.hop, T.repose, t)), pose: p, visage, echelle: ecrase(etire + atterrit(t, T.touche, 0.12) + atterrit(t, T.repose, 0.05)) };
+};
+
+/** la caméra fait partie du JEU : outils/controle-cadre.ts peut vérifier sans rendre que tête, pieds et sujet restent à l'image.
+ *  Elle accompagne la marche, descend pour le saut, s'approche pour le salut (la secousse s'ajoute dans Exemple.tsx) */
+export const cadre = (t: number): { p: V3; look: V3; fov: number } => {
+  const suit = doux(0, T.arrive, t), bas = doux(T.elan - 0.3, T.decolle, t) * (1 - doux(T.hop, T.salue + 0.4, t)), fin = doux(T.hop, T.salue + 0.8, t);
+  return { fov: 34, p: [melange(-1.1, 0.75, suit) + 0.3 * fin, 1.45 - 0.75 * bas + 0.05 * fin, 5.6 - 0.5 * suit + 0.75 * fin], look: [melange(-1.5, 0.95, suit) + 0.12 * fin, 1.12 + 0.22 * bas + 0.42 * fin, 0] };
 };

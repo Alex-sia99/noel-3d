@@ -22,9 +22,9 @@ projet/
   src/jeu.ts             le JEU : positions, poses, expressions à l'instant t (sans React)
   src/Exemple.tsx        l'IMAGE : décor, lumière, caméra, titre
   src/kit/               temps, impact, pose, Bonhomme, toon, tube, nature, effets, Scene, PostFX
-  outils/                voix, sons, mixer, controle-corps, rendre, planche, images-isolees, boucle
+  outils/                voix, sons, mixer, controle-corps, controle-cadre, rendre, planche, images-isolees, boucle
 ```
-Pour un nouveau film : copier `jeu.ts` et `Exemple.tsx`, ajouter une `<Composition>` dans `Racine.tsx`, et pointer `outils/quoi-controler.ts` vers le nouveau jeu.
+Pour un nouveau film : copier `jeu.ts` et `Exemple.tsx`, ajouter une `<Composition>` dans `Racine.tsx`, pointer `outils/quoi-controler.ts` vers le nouveau jeu et adapter `outils/sons.ts` : sinon le nouveau film reçoit les bruits de l'exemple.
 
 ## Première image d'une scène, dans cet ordre
 1. Un sol, un ciel, une lumière avec ombre, une caméra. **Regarder.**

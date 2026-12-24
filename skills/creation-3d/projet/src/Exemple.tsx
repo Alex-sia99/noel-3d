@@ -11,7 +11,7 @@ import { Cam, Sky, Sun } from "./kit/Scene";
 import { G, T as Piece, toon } from "./kit/toon";
 import { depasse, doux, hasard, melange } from "./kit/temps";
 import { secousse } from "./kit/impact";
-import { POINTE, SAPIN, T, jeu } from "./jeu";
+import { POINTE, SAPIN, T, cadre, jeu } from "./jeu";
 
 export const DUREE = 9;
 const LUNE: V3 = [-4, 6.5, 5];
@@ -92,14 +92,14 @@ export const Exemple: React.FC = () => {
   const but: V3 = [SAPIN[0], POINTE, SAPIN[2]], k = doux(T.pose - 0.1, T.pose, t);
   const pe: V3 = [melange(tenue[0], but[0], k), melange(tenue[1], but[1], k), melange(tenue[2], but[2], k)];
   // caméra : elle accompagne la marche, descend pour le saut, s'approche pour le salut
-  const [sx, sy, roulis] = secousse(t, T.touche, 0.05), suit = doux(0, T.arrive, t), bas = doux(T.elan - 0.3, T.decolle, t) * (1 - doux(T.hop, T.salue + 0.4, t)), fin = doux(T.hop, T.salue + 0.8, t);
-  const cam: V3 = [melange(-1.1, 0.75, suit) + 0.3 * fin + sx, 1.45 - 0.75 * bas + 0.05 * fin + sy, 5.6 - 0.5 * suit + 0.75 * fin];
-  const vise: V3 = [melange(-1.5, 0.95, suit) + 0.12 * fin + sx * 0.5, 1.12 + 0.22 * bas + 0.42 * fin, 0];
+  const [sx, sy, roulis] = secousse(t, T.touche, 0.05), C = cadre(t);
+  const cam: V3 = [C.p[0] + sx, C.p[1] + sy, C.p[2]];
+  const vise: V3 = [C.look[0] + sx * 0.5, C.look[1], C.look[2]];
   const titre = depasse((t - T.titre) / 0.45), voile = doux(T.titre - 0.1, T.titre + 0.2, t) * (1 - doux(DUREE - 0.4, DUREE, t));
   return (
     <AbsoluteFill style={{ backgroundColor: "#0b1530" }}>
       <ThreeCanvas width={width} height={height} shadows gl={{ antialias: true }}>
-        <Cam p={cam} look={vise} fov={34} roll={roulis} far={200} />
+        <Cam p={cam} look={vise} fov={C.fov} roll={roulis} far={200} />
         <Sky top="#0a1636" bottom="#31508f" radius={120} />
         <Sun dir={LUNE} intensity={1.5} color="#cfe0ff" ambient={1.15} sky="#7f9fe6" ground="#3a4a78" size={9} far={50} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={toon("#dbe6ff")}><planeGeometry args={[120, 120]} /></mesh>
@@ -108,7 +108,7 @@ export const Exemple: React.FC = () => {
         <Sapin p={SAPIN} t={t} allume={allume} />
         <pointLight position={[SAPIN[0], 1.5, 0.9]} color="#ffb765" intensity={2.2 * etoile} distance={6} decay={1.6} />
         <Bonhomme pose={e.pose} visage={e.visage} position={e.pos} angle={e.angle} echelle={e.echelle} soleil={LUNE} lumiere={0.82 + 0.14 * etoile} surTete={<Bonnet balance={0.25 * Math.sin(t * 5.4) * (1 - doux(T.arrive, T.arrive + 0.6, t))} />} />
-        <Etoile p={pe} tour={melange(e.angle, 0, k) + 0.25 * Math.sin(Math.max(0, allume) * 1.2)} eclat={etoile} />
+        <Etoile p={pe} tour={melange(0.45, 0, k) + 0.25 * Math.sin(Math.max(0, allume) * 1.2)} eclat={etoile} />
         <Dust p={[e.pos[0], 0, 0.05]} t={t - T.touche} size={0.3} n={10} color="#a9bbe2" />
         <Dust p={[e.pos[0], 0, 0.05]} t={t - T.decolle} size={0.2} n={6} color="#a9bbe2" />
         <Neige t={t} />

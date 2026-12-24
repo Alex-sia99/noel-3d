@@ -42,10 +42,10 @@ const run = (vf, cwd) => spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "erro
 let r = null;
 if (font) {
   const stamp = `drawtext=fontfile=${path.basename(font)}:text='%{pts\\:hms}':x=8:y=8:fontsize=${Math.round(W / 18)}:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=5`;
-  r = run(`fps=1/${STEP},scale=${W}:-2,${stamp},${grid}`, path.dirname(font));
+  r = run(`fps=1/${STEP}:round=up,scale=${W}:-2,${stamp},${grid}`, path.dirname(font));
 }
 if (!r || r.status !== 0) {
-  r = run(`fps=1/${STEP},scale=${W}:-2,${grid}`);
+  r = run(`fps=1/${STEP}:round=up,scale=${W}:-2,${grid}`);
   if (r.error || r.status !== 0) { console.error((r.stderr || "ffmpeg introuvable ou en échec").trim()); process.exit(1); }
   console.log("(horodatage indisponible sur cette machine : planches sans incrustation)");
 }

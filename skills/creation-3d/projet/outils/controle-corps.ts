@@ -17,8 +17,8 @@ for (let t = 0; t <= DUREE_CONTROLE; t += pas) {
   for (const [cote, S] of [["gauche", r.L], ["droite", r.R]] as const) {
     if (S.handErr > 0.03) note(`main ${cote} hors de portée`, t, S.handErr * 100);
     if (S.footErr > 0.03) note(`pied ${cote} hors de portée`, t, S.footErr * 100);
-    if (S.elbowDeg < 28) note(`coude ${cote} trop plié (degrés)`, t, S.elbowDeg);
-    if (S.kneeDeg < 35) note(`genou ${cote} trop plié (degrés)`, t, S.kneeDeg);
+    if (S.elbowDeg < 28) note(`coude ${cote} trop plié (degrés en trop)`, t, 28 - S.elbowDeg);
+    if (S.kneeDeg < 35) note(`genou ${cote} trop plié (degrés en trop)`, t, 35 - S.kneeDeg);
     for (const [nom, p] of [["main", S.tip], ["poignet", S.wrist]] as const) {
       const tete = DIM.headR + 0.03 - p.distanceTo(r.head); if (tete > 0.02) note(`${nom} ${cote} dans la tête`, t, tete * 100);
       const q = p.clone().sub(r.pelvis).applyQuaternion(r.chestQ.clone().invert()), e = Math.hypot(q.x / 0.19, q.z / 0.135);

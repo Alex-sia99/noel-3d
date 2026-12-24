@@ -155,7 +155,7 @@ export const Sparks: React.FC<{ p: V3; t: number; n?: number; r?: number; color?
 /** bouffée de fumée : aplat presque sans ombre (sinon elle se lit comme un rocher) */
 const puff = (c: string) => toon(c, { emissive: c, ei: 0.55, grad: GRAD2 });
 /** explosion : `t` = secondes depuis le déclenchement (négatif = rien). Éclair, onde de choc, boules de feu en aplats, fumée, débris balistiques. */
-export const Explosion: React.FC<{ p: V3; t: number; size?: number; debris?: number; debrisColor?: string[]; fire?: string; smoke?: string; ground?: number }> = ({ p, t, size = 1, debris = 26, debrisColor = ["#a8703c", "#8c5a2e", "#c08a4e"], fire = "#ffb11f", smoke = "#8d8e96", ground = 0 }) => {
+export const Explosion: React.FC<{ p: V3; t: number; size?: number; debris?: number; debrisColor?: string[]; fire?: string; smoke?: string; ground?: number; lumiere?: number }> = ({ p, t, lumiere = 1, size = 1, debris = 26, debrisColor = ["#a8703c", "#8c5a2e", "#c08a4e"], fire = "#ffb11f", smoke = "#8d8e96", ground = 0 }) => {
   const flash = useMemo(() => basic("#ffffff", 1, true), []), ring = useMemo(() => basic("#ffffff", 0.8, true), []);
   if (t < 0 || t > 6) return null;
   const k = t;
@@ -186,7 +186,7 @@ export const Explosion: React.FC<{ p: V3; t: number; size?: number; debris?: num
       {ring.opacity > 0.01 && <mesh geometry={G.torus(1, 0.05)} material={ring} rotation={[Math.PI / 2, 0, 0]} scale={size * (0.5 + 9 * k)} renderOrder={19} />}
       {balls}
       {parts}
-      {k < 0.5 && <pointLight color={fire} intensity={160 * size * (1 - k / 0.5)} distance={20} decay={1.5} />}
+      {k < 0.5 && <pointLight color={fire} intensity={160 * size * lumiere * (1 - k / 0.5)} distance={20} decay={1.5} />}
       <Glow p={[0, 0, 0]} color={fire} size={size * 10} a={clamp(1 - k / 0.6)} />
     </group>
   );

@@ -1,7 +1,7 @@
 /** LE CALENDRIER — 24 cases, 24 mots de 3D, et une 25e : le skill. Aucune bibliothèque, aucune 3D calculée ici : des vidéos déjà rendues.
  *  Un clip = une seule vidéo, le plan « sans » en haut, le même plan « avec » en bas. On dessine l'une, l'autre, ou les deux dans un canvas. */
 const $ = (s, r = document) => r.querySelector(s), racine = document.documentElement, calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const debout = matchMedia("(max-width: 899px), (max-aspect-ratio: 1/1)"), affiche = matchMedia("(max-aspect-ratio: 1/1)");
+const debout = matchMedia("(max-width: 899px), (max-aspect-ratio: 1/1), (max-height: 480px)"), affiche = matchMedia("(max-aspect-ratio: 1/1)");
 const borne = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k, sortie = (u) => 1 - (1 - borne(u)) ** 3, hz = (i, n) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
 const typo = (s) => s.replace(/ ([:;!?»÷])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (\d{3}|[%°a-z]{1,3}\b)/gi, "$1\u00a0$2"), ech = (s) => typo(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -23,20 +23,35 @@ const porte = (n, motif) => `<span class="porte ${motif}"><span class="num">${n}
 $("#cases").innerHTML = ORDRE.map((n, i) => {
   const m = mots[n - 1], vu = vus.has(m.id); allure.set(n, [PAPIERS[i], MOTIFS[i]]);
   return `<li class="${[1, 4, 9, 12, 18, 21].includes(i) ? "neigeux" : ""}" style="--r:${((hz(i, 3) - 0.5) * 3.4).toFixed(2)}deg;--i:${i}"><button type="button" class="case ${PAPIERS[i]}${vu ? " vue" : ""}" data-ancre="${m.id}" aria-label="${vu ? ech(m.mot) + ", case " + n : "Case " + n}"><span class="dedans-case">${vu ? `<img src="clips/${m.id}-p.webp" alt="" loading="lazy" decoding="async">${nomDe(m)}` : ""}</span>${porte(n, MOTIFS[i])}</button></li>`;
-}).join("") + `<li class="grand" style="--i:26"><button type="button" class="case bordeaux" data-ancre="skill" aria-label="Case 25, le skill creation-3d à télécharger"><span class="dedans-case"></span><span class="porte etoiles">${NOEUD}<span class="carte-skill"><b class="titre">Le skill</b></span></span></button></li>`;
+}).join("") + `<li class="grand" style="--i:26"><button type="button" class="case bordeaux" data-ancre="skill" aria-label="Case 25, le skill creation-3d"><span class="dedans-case"></span><span class="porte etoiles">${NOEUD}<span class="carte-skill"><b class="titre">Le skill</b></span></span></button></li>`;
 const caseDe = (ancre) => $(`#cases [data-ancre="${ancre}"]`);
 
 $("#blocs").innerHTML = "<i></i>".repeat(24); const blocs = [...$("#blocs").children];
-const compter = (saut) => { const n = vus.size; $("#nb").textContent = n; blocs.forEach((b, i) => b.classList.toggle("on", i < n)); racine.classList.toggle("complet", n >= 24); if (saut && !calme) for (const e of [blocs[n - 1], $("#nb")]) e.animate([{ transform: "scale(1)" }, { transform: "scale(1.7)", filter: "brightness(1.8)", offset: 0.3 }, { transform: "none", filter: "none" }], { duration: 450, easing: "cubic-bezier(.2,1.8,.4,1)" }); };
+const compter = (saut) => { const n = vus.size; $("#nb").textContent = n; blocs.forEach((b, i) => b.classList.toggle("on", i < n)); racine.classList.toggle("complet", n >= 24); if (saut && !calme) for (const e of [blocs[n - 1], $("#nb")]) e.animate([{ transform: "scale(1)" }, { transform: "scale(1.7)", offset: 0.3 }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,1.8,.4,1)" }); };
 compter();
-if (!calme) $("#neige").innerHTML = Array.from({ length: innerWidth < 700 ? 18 : 30 }, (_, i) => `<i style="left:${(hz(i, 1) * 104 - 2).toFixed(1)}%;width:${(5 + hz(i, 2) * 11).toFixed(1)}px;aspect-ratio:1;--x:${((hz(i, 4) - 0.5) * 180).toFixed(0)}px;animation-duration:${(8 + hz(i, 5) * 9).toFixed(1)}s;animation-delay:-${(hz(i, 6) * 17).toFixed(1)}s"></i>`).join("");
+
+/* ---------------------------------------------------------------- ce qui coûte : une neige en un seul petit canvas, des boucles à 60 images/s, et un mode léger que la page prend seule */
+const cadence = { n: 0, somme: 0, avant: 0, fini: false }, leger = () => racine.classList.contains("leger");
+const alleger = () => { racine.classList.add("leger"); try { sessionStorage.setItem("leger", "1"); } catch { /* navigation privée */ } }; try { if (sessionStorage.getItem("leger")) { alleger(); cadence.fini = true; } } catch { /* navigation privée */ }
+/** les 90 premières images animées : au-delà de 22 ms de moyenne, la machine peine (un iPhone en économie d'énergie se limite à 30 images/s sans peiner) */
+const sonder = (now) => { if (cadence.fini) return; const e = now - cadence.avant; cadence.avant = now; if (e <= 0 || e > 250) return; cadence.somme += e; if (++cadence.n === 90) { cadence.fini = true; if (cadence.somme / 90 > (CSS.supports("-webkit-touch-callout", "none") ? 40 : 22)) alleger(); } };
+const veiller = (now) => { sonder(now); if (!cadence.fini && racine.classList.contains("arrive")) requestAnimationFrame(veiller); };
+const ciel = document.createElement("canvas"), gc = ciel.getContext("2d"), flocon = document.createElement("canvas"), FLOCONS = Array.from({ length: innerWidth < 700 ? 11 : 16 }, (_, i) => ({ x: hz(i, 1), d: (hz(i, 4) - 0.5) * 170, r: 5 + hz(i, 2) * 10, v: 1 / (8 + hz(i, 5) * 8), o: hz(i, 6) })); let tombe = 0;
+{ flocon.width = flocon.height = 32; const f = flocon.getContext("2d"), d = f.createRadialGradient(16, 16, 0, 16, 16, 16); d.addColorStop(0.35, "#fff"); d.addColorStop(1, "rgba(255,255,255,0)"); f.fillStyle = d; f.fillRect(0, 0, 32, 32); $("#neige").append(ciel); }
+const neige = () => { if (!tombe && !calme) tombe = requestAnimationFrame(neiger); };
+function neiger(now) { // 30 images par seconde ; elle s'arrête d'elle-même dès qu'on ne la voit plus
+  tombe = 0; if (document.hidden || leger() || !racine.classList.contains("offert") || racine.classList.contains("dedans")) return;
+  const w = innerWidth >> 1, h = innerHeight >> 1; if (ciel.width !== w || ciel.height !== h) { ciel.width = w; ciel.height = h; } gc.clearRect(0, 0, w, h);
+  for (const f of FLOCONS) { const u = (now / 1000 * f.v + f.o) % 1, t = f.r / 2; gc.drawImage(flocon, f.x * w + (f.d * u) / 2, u * (h + 2 * t) - t * 1.5, t, t); }
+  tombe = setTimeout(() => { tombe = requestAnimationFrame(neiger); }, 26);
+}
 
 /* ---------------------------------------------------------------- l'ouverture : le paquet, la lumière, le calendrier dedans */
 const film = $("#film"), lumiere = $("#lumiere"); let parti = false;
 const eclairer = (images, ms) => (calme ? null : lumiere.animate(images, { duration: ms, easing: "ease-out", fill: "none" }));
 const arriver = (avecPluie) => {
   garde.ouvert = 1; retenir(); racine.classList.remove("ferme", "joue", "elan"); racine.classList.add("offert"); film.pause(); film.removeAttribute("src"); film.load();
-  if (avecPluie && !calme) { racine.classList.add("arrive"); setTimeout(() => racine.classList.remove("arrive"), 1700); } $("#cases .case").focus({ preventScroll: true, focusVisible: false }); amorcer();
+  if (avecPluie && !calme) { racine.classList.add("arrive"); requestAnimationFrame(veiller); setTimeout(() => racine.classList.remove("arrive"), 1700); } neige(); $("#cases .case").focus({ preventScroll: true, focusVisible: false }); amorcer();
 };
 const preparer = () => { if (!film.src && racine.classList.contains("ferme")) { film.src = `clips/ouverture${affiche.matches ? "-v" : ""}.mp4`; film.preload = "auto"; } };
 $("#ouvrir").onclick = () => { // quoi que fasse le réseau, l'image bouge tout de suite et la lumière part au plus tard à 1,7 s
@@ -69,12 +84,12 @@ async function precharger(m) {
 const oublier = () => { if (suivant.url) URL.revokeObjectURL(suivant.url); suivant.url = suivant.ancre = null; suivant.jeton++; };
 /** le décodeur vidéo démarre avant la première case, pas pendant qu'elle s'ouvre */
 let amorce = 0; async function amorcer() {
-  if (amorce++) return; const m = mots.find((x) => !vus.has(x.id)); if (!m) return; await precharger(m); if (J.ouverte || J.jeton || suivant.ancre !== m.id || !suivant.url) return;
+  if (amorce++ || leger()) return; const m = mots.find((x) => !vus.has(x.id)); if (!m) return; await precharger(m); if (J.ouverte || J.jeton || suivant.ancre !== m.id || !suivant.url) return;
   clip.src = suivant.url; try { await clip.play(); if (!J.jeton) clip.pause(); } catch { /* lecture refusée sans geste : la case s'en chargera */ }
 }
 let enCours = null;
 const charger = (m) => {
-  decharger(); J.fixe = null; g.fillStyle = "#0a0e24"; g.fillRect(0, 0, toile.width, toile.height); if (suivant.ancre === m.id && suivant.url) { enCours = suivant.url; suivant.url = suivant.ancre = null; clip.src = enCours; } else clip.src = `clips/${m.id}.mp4`;
+  decharger(); J.fixe = null; g.fillStyle = "#0a0e24"; g.fillRect(0, 0, toile.width, toile.height); if (suivant.ancre === m.id && suivant.url) { enCours = suivant.url; suivant.url = suivant.ancre = null; clip.src = enCours; } else { oublier(); clip.src = `clips/${m.id}.mp4`; }
   const image = () => { if (!clip.getAttribute("src") || J.mot !== m) return; const i = new Image(); i.onload = () => { if (J.mot === m) { J.fixe = i; dessiner(); } }; i.src = `clips/${m.id}.webp`; };
   const lire = () => clip.play().catch((e) => { if (e.name === "NotAllowedError") image(); }); // téléphone en économie d'énergie : l'image et la fiche
   const secours = () => { if (J.mot !== m) return; if (!enCours) return image(); URL.revokeObjectURL(enCours); enCours = null; clip.src = `clips/${m.id}.mp4`; lire(); }; // Safari iOS 15 et 17.4 lisent mal une vidéo déjà en mémoire : on la reprend au réseau
@@ -97,13 +112,17 @@ function dessiner() {
   g.save(); g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.clip(); moitie(true, 0, 1); g.restore(); const o = Math.min(1, 1.5 * (1 - k)), e = W / 1280;
   g.beginPath(); g.arc(x, y, r, 0, 6.2832); for (const [l, c] of [[46, `rgba(255,190,60,${0.25 * o})`], [22, `rgba(255,214,110,${0.6 * o})`], [8, `rgba(255,255,240,${o})`]]) { g.lineWidth = l * e * (1.25 - 0.6 * k); g.strokeStyle = c; g.stroke(); }
 }
-const placerRegle = () => { regle.style.transform = `translateX(${(J.p * secousse.clientWidth).toFixed(1)}px)`; };
-const regler = (p, main) => { J.p = borne(p); placerRegle(); if (main) { J.glisse = 0; dosage.value = Math.round(J.p * 100); figer(1200); } dosage.setAttribute("aria-valuetext", `avec sur ${Math.round(100 - J.p * 100)} % de l'image`); if (!J.anime) dessiner(); };
+const placerRegle = () => { regle.style.transform = `translateX(${(J.p * J.lw).toFixed(1)}px)`; };
+/** la réglette et son image, ensemble, 60 fois par seconde au plus, et seulement si elle a bougé */
+let prevu = 0, peint = 0; const peindre = () => { if (!prevu) prevu = requestAnimationFrame(peins); }, peins = (now) => { if (now - peint < 14) { prevu = requestAnimationFrame(peins); return; } prevu = 0; peint = now; placerRegle(); if (!J.anime) dessiner(); };
+const regler = (p, main) => { J.p = borne(p); if (J.anime) placerRegle(); else peindre(); if (main) { J.glisse = 0; dosage.value = Math.round(J.p * 100); figer(1200); } dosage.setAttribute("aria-valuetext", `avec sur ${Math.round(100 - J.p * 100)} % de l'image`); };
 
 const surImage = clip.requestVideoFrameCallback ? () => { J.neuve = true; if (!J.anime) dessiner(); if (J.ouverte) clip.requestVideoFrameCallback(surImage); else J.suit = false; } : () => { J.pair = !J.pair; J.neuve = true; if (J.pair && !J.anime) dessiner(); if (J.ouverte) requestAnimationFrame(surImage); else J.suit = false; };
 const suivre = () => { if (J.suit) return; J.suit = true; clip.requestVideoFrameCallback ? clip.requestVideoFrameCallback(surImage) : requestAnimationFrame(surImage); };
 
 /* ---------------------------------------------------------------- le mot qui part, l'éclat */
+/** le canvas des éclats n'existe que pendant le spectacle */
+const ouvrirEclats = () => { J.e = Math.min(1, 1500 / innerWidth); const w = Math.round(innerWidth * J.e), h = Math.round(innerHeight * J.e); if (eclats.width !== w || eclats.height !== h) { eclats.width = w; eclats.height = h; } }, fermerEclats = () => { eclats.style.visibility = "hidden"; if (eclats.width) eclats.width = eclats.height = 0; };
 const viderEclats = () => { gx.setTransform(1, 0, 0, 1, 0, 0); gx.clearRect(0, 0, eclats.width, eclats.height); };
 function vol(u) {
   const { de: a, vers: b, S } = J, m = [mix(a[0], b[0], 0.45) - 120 * S, Math.min(a[1], b[1]) - 60 * S], en = (k) => { const q = borne(k) ** 1.5, p = 1 - q; return [p * p * a[0] + 2 * p * q * m[0] + q * q * b[0], p * p * a[1] + 2 * p * q * m[1] + q * q * b[1]]; };
@@ -118,26 +137,29 @@ function eclat(u) {
 }
 
 /* ---------------------------------------------------------------- le déroulé d'une case */
+const geo = () => innerWidth + "x" + innerHeight + (J.mot === FINAL);
+const recadrer = () => { mesurer(); plan.style.transform = salle.classList.contains("cinema") ? J.large : "none"; void plan.offsetWidth; plan.style.transition = ""; };
 const mesurer = () => { // la place finale du plan, puis de quoi l'étirer à tout l'écran pendant le spectacle : une fois par taille d'écran
   plan.style.transition = "none"; plan.style.transform = "none"; const b = plan.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, h = debout.matches ? 0 : 1, s = h ? Math.min(Math.max(vw / b.width, vh / b.height), 1.25 * Math.min(vw / b.width, vh / b.height)) : 1, cy = h ? vh / 2 : vh * 0.46;
   J.large = `translate(${(vw / 2 - b.left - b.width / 2).toFixed(1)}px,${(cy - b.top - b.height / 2).toFixed(1)}px) scale(${s.toFixed(4)})`; J.vers = [vw / 2, cy - 0.04 * b.height * s]; J.S = Math.min(1.15, Math.max(0.55, Math.min(vw, vh * 1.3) / 1200));
-  const e = Math.min(debout.matches ? 2 : 1.5, devicePixelRatio || 1), W = Math.min(1280, Math.round(b.width * Math.max(e, h ? s : 1))), H = Math.round((W * b.height) / b.width); if (toile.width !== W || toile.height !== H) { toile.width = W; toile.height = H; } J.W = W; J.H = H; J.e = Math.min(1.5, devicePixelRatio || 1); const ew = Math.round(vw * J.e), eh = Math.round(vh * J.e); if (eclats.width !== ew || eclats.height !== eh) { eclats.width = ew; eclats.height = eh; }
-  J.tel = debout.matches && vh >= 480; J.place = J.tel ? vw - 28 : b.width * 0.9; J.geo = vw + "x" + vh;
-  plan.style.setProperty("--g", h ? `translate(${((22 - (vw / 2 - (b.width * s) / 2)) / s - b.width * 0.026).toFixed(1)}px,${((96 - (cy - (b.height * s) / 2)) / s - b.height * 0.04).toFixed(1)}px)` : "none");
+  const e = Math.min(debout.matches ? 2 : 1.5, devicePixelRatio || 1), W = Math.min(leger() ? 960 : 1280, Math.round(b.width * e)), H = Math.round((W * b.height) / b.width); if (toile.width !== W || toile.height !== H) { toile.width = W; toile.height = H; } J.W = W; J.H = H; J.lw = b.width;
+  J.tel = debout.matches && vh >= 480; J.place = J.tel ? vw - 28 : b.width * 0.9; J.geo = geo(); const haut = h ? $("#hud").offsetHeight * 1.12 : 0;
+  plan.style.setProperty("--g", h ? `translate(${((22 - (vw / 2 - (b.width * s) / 2)) / s - b.width * 0.026).toFixed(1)}px,${((haut - (cy - (b.height * s) / 2)) / s - b.height * 0.04).toFixed(1)}px)` : "none");
 };
 const habiller = () => {
-  if (J.geo !== innerWidth + "x" + innerHeight) mesurer(); const { tel, place } = J, taille = (txt, police, plus) => { gx.font = police.replace("%", "100px"); return (place - 2) / (gx.measureText(typo(txt)).width / 100 + plus); }; // la vraie largeur du texte, sans mise en page
-  plan.style.setProperty("--te", Math.min(23, taille(J.mot.effet, "600 % Barlow", 1.62 + 0.016 * J.mot.effet.length)).toFixed(1) + "px"); plan.style.setProperty("--t", Math.min(tel ? 50 : 60, taille("+ " + J.mot.mot.toUpperCase(), "700 % Fredoka", 0.14 + 0.019 * (J.mot.mot.length + 2) + 0.12 * J.mot.mot.split(" ").length) * (tel ? 1 : 0.86)).toFixed(1) + "px");
+  salle.classList.toggle("cadeau", J.mot === FINAL); if (J.geo !== geo()) recadrer(); const { tel, place } = J, grand = !debout.matches && J.lw, taille = (txt, police, plus) => { gx.font = police.replace("%", "100px"); return (place - 2) / (gx.measureText(typo(txt)).width / 100 + plus); }; // la vraie largeur du texte, sans mise en page
+  plan.style.setProperty("--te", Math.min(grand ? Math.max(14, grand * 0.023) : 23, taille(J.mot.effet, "600 % Barlow", 1.62 + 0.016 * J.mot.effet.length)).toFixed(1) + "px"); plan.style.setProperty("--t", Math.min(tel ? 50 : grand ? grand * 0.06 : 60, taille("+ " + J.mot.mot.toUpperCase(), "700 % Fredoka", 0.14 + 0.019 * (J.mot.mot.length + 2) + 0.12 * J.mot.mot.split(" ").length) * (tel ? 1 : 0.86)).toFixed(1) + "px");
 };
 const spectacle = (oui) => { salle.classList.toggle("cinema", oui); plan.style.transform = oui ? J.large : "none"; };
 
 function lancer() {
   const coup = COUPS[J.mot.id]; J.sans = coup ? coup[0] * 1000 : 1200; J.imp = J.sans + VOL; J.fin = J.imp + (coup ? coup[1] * 1000 : debout.matches ? 1200 : 1500);
-  J.t0 = 0; J.mode = "sans"; J.k = 0; J.parti = J.touche = J.pose = false; J.glisse = 0; J.lettres = -1; J.entree = false; relacher(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); suivre();
+  J.t0 = 0; J.mode = "sans"; J.k = 0; J.parti = J.touche = J.pose = false; J.glisse = 0; J.lettres = -1; J.entree = false; J.prochain = 0; relacher(); if (!calme && !leger()) ouvrirEclats(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); suivre();
   if (calme) { J.p = 0.5; return poser(); } if (!J.anime) { J.anime = true; J.jetonAnime = J.jeton; requestAnimationFrame(tic); }
 }
 function tic(now) {
-  if (!J.ouverte) { J.anime = false; return; } const m = J.mot;
+  if (!J.ouverte) { J.anime = false; return; } const m = J.mot; sonder(now);
+  if (now < J.prochain - 3) return requestAnimationFrame(tic); J.prochain = Math.max(J.prochain + 16.67, now); // un écran à 144 Hz n'a pas besoin de 144 dessins
   if (!J.t0) { // on attend la première image, puis tout part ensemble
     if (J.fixe) { J.anime = false; toucher(); return poser(); } if (clip.readyState < 3) { salle.classList.add("charge"); return requestAnimationFrame(tic); } salle.classList.remove("charge"); if (clip.currentTime > 0.6) clip.currentTime = 0; if (clip.paused) clip.play().catch(() => {}); J.t0 = now; salle.classList.add("ecrit");
   }
@@ -145,10 +167,10 @@ function tic(now) {
   if (!J.pose) {
     if (!J.parti) { const txt = m.tape ?? "+ " + m.mot.toLowerCase(), n = Math.floor(borne((t - 140) / 640) * txt.length); if (n !== J.lettres) { J.lettres = n; tapee.textContent = txt.slice(0, n); } if (t > J.sans - 240 && !J.entree) { J.entree = true; salle.classList.add("entree"); } }
     if (t >= J.sans && !J.parti) { J.parti = true; const b = $("#tape").getBoundingClientRect(); J.de = [b.left + Math.min(b.width * 0.5, 150), b.top + b.height * 0.62]; eclats.style.visibility = "inherit"; salle.classList.remove("ecrit", "entree"); }
-    if (J.parti && t < J.imp + 360) { viderEclats(); gx.setTransform(J.e, 0, 0, J.e, 0, 0); if (t < J.imp) vol((t - J.sans) / VOL); else eclat(borne((t - J.imp) / 340)); } else if (eclats.style.visibility === "inherit" && t >= J.imp + 360) eclats.style.visibility = "hidden";
+    if (leger()) { /* sans éclats */ } else if (J.parti && t < J.imp + 360) { viderEclats(); gx.setTransform(J.e, 0, 0, J.e, 0, 0); if (t < J.imp) vol((t - J.sans) / VOL); else eclat(borne((t - J.imp) / 340)); } else if (eclats.width && t >= J.imp + 360) fermerEclats();
     if (t >= J.imp) {
       if (!J.touche) { toucher(); if (COUPS[m.id] && !J.fixe) clip.currentTime = 0; } J.k = borne((t - J.imp) / OUV); J.mode = J.k < 1 ? "bulle" : "avec"; J.p = 0;
-      const a = borne(1 - (t - J.imp) / 320), f = a * a * 11 * J.S; secousse.style.transform = a > 0 ? `translate(${(Math.sin(t * 0.09) * f).toFixed(1)}px,${(Math.cos(t * 0.117) * f).toFixed(1)}px)` : "";
+      const a = borne(1 - (t - J.imp) / 320), f = a * a * 11 * J.S; secousse.style.transform = a > 0 && !leger() ? `translate(${(Math.sin(t * 0.09) * f).toFixed(1)}px,${(Math.cos(t * 0.117) * f).toFixed(1)}px)` : "";
     }
     if (t >= J.fin) poser(t);
   } else if (J.glisse) { const u = (t - J.glisse) / 900; if (u >= 0) regler(0.5 * (u < 1 ? 1 - (1 - borne(u)) ** 3 : 1)); if (u >= 1) { J.glisse = 0; dosage.value = 50; } }
@@ -164,7 +186,7 @@ function toucher() {
 }
 /** fin du spectacle : le plan se range, la fiche arrive, la réglette glisse jusqu'au milieu */
 function poser(t = 0) {
-  J.pose = true; if (!J.touche) toucher(); J.mode = "avec"; secousse.style.transform = ""; eclats.style.visibility = "hidden"; salle.classList.remove("ecrit", "entree", "charge"); spectacle(false); regle.style.display = J.fixe ? "none" : ""; figer(2600); if (calme || J.fixe) regler(J.fixe ? 0 : 0.5); else { J.p = 0; J.glisse = t + 420; placerRegle(); if (!J.anime) { J.anime = true; requestAnimationFrame(tic); } }
+  J.pose = true; if (!J.touche) toucher(); J.mode = "avec"; secousse.style.transform = ""; fermerEclats(); salle.classList.remove("ecrit", "entree", "charge"); spectacle(false); regle.style.display = J.fixe ? "none" : ""; figer(2600); if (calme || J.fixe) regler(J.fixe ? 0 : 0.5); else { J.p = 0; J.glisse = t + 420; placerRegle(); if (!J.anime) { J.anime = true; requestAnimationFrame(tic); } }
   precharger(TOUS[J.mot.n % 25]);
 }
 for (const [id, d] of [["avant", 23], ["apres", 0]]) $("#" + id).onclick = () => voisine(TOUS[(J.mot.n + d) % 25]);
@@ -172,11 +194,11 @@ $("#rejouer").onclick = () => { if (J.fixe) charger(J.mot); else { clip.currentT
 
 /* ---------------------------------------------------------------- la fiche */
 const DIRE_SKILL = "Installe le skill creation-3d du dépôt https://github.com/Alex-sia99/noel-3d dans .claude/skills, puis rends-moi son film d'exemple.";
-const bloc = (titre, texte) => `<section class="prompt"><h3>${titre}</h3><button type="button" class="touche petite" data-copie="${texte.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">Copier</button><p>${ech(texte)}</p></section>`;
+const bloc = (titre, texte) => `<section class="prompt"><h3>${titre}</h3><button type="button" class="touche petite" data-copie="${texte.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">Copier</button><p>${ech(texte).replace(/https:\S+/, "<span>$&</span>")}</p></section>`;
 function remplir(m) {
   $("#mot").textContent = "+ " + typo(m.mot); $("#effet").textContent = typo(m.effet); toile.setAttribute("aria-label", `${m.mot} : le même plan, sans à gauche de la réglette, avec à droite.`);
   $("#corps").innerHTML = m.n < 25 ? `${bloc("À dire à l'IA", m.dire)}<section class="reglages"><h3>Réglages de départ</h3><ul>${m.reglages.map((r) => { const i = r.indexOf(" : "); return `<li>${i > 0 ? `<em>${ech(r.slice(0, i))}</em> ${ech(r.slice(i + 3))}` : ech(r)}</li>`; }).join("")}</ul></section>`
-    : `<div class="don"><a class="touche" href="telecharger/creation-3d.zip" download>Télécharger le skill</a><p class="plaque">${typo("14 fiches, le kit 3D, un projet qui tourne, un portrait Blender")}</p><a class="touche creuse" href="https://github.com/Alex-sia99/noel-3d" rel="noopener">Le voir sur GitHub</a></div><section class="reglages"><h3>Installer</h3><ul><li>Dézippe-le dans <code>.claude/skills/</code></li><li>Ou colle cette phrase dans Claude Code :</li></ul></section>${bloc("Prompt", DIRE_SKILL)}<p class="marque">Système IA</p>`;
+    : `<div class="don"><a class="touche" href="https://github.com/Alex-sia99/noel-3d" rel="noopener">Le voir sur GitHub</a></div>${bloc(typo("Colle ce prompt dans Claude Code :"), DIRE_SKILL)}<p class="marque">Système IA</p>`;
   $("#corps").scrollTop = 0; for (const [id, d] of [["avant", 23], ["apres", 0]]) { const v = TOUS[(m.n + d) % 25], b = $("#" + id), [p, mo] = allure.get(v.n); b.className = `case mini ${p}`; b.innerHTML = porte(v.n, mo); b.setAttribute("aria-label", v.n < 25 ? `Case ${v.n}` : "Case 25, le skill"); }
   const [sans, avec] = m.cotes ?? ["Sans", "Avec"]; $(".cote.sans").textContent = sans; $(".cote.avec").textContent = avec;
 }
@@ -200,7 +222,7 @@ async function voisine(m) {
 async function ranger() {
   if (!J.ouverte && !racine.classList.contains("dedans")) return; const j = ++J.jeton, m = J.mot, c = caseDe(m.ancre ?? m.id); for (const x of document.querySelectorAll(".pousse")) x.classList.remove("pousse"); if (vus.has(m.id)) { garnir(m); c.classList.add("vue"); } racine.classList.remove("dedans"); c.scrollIntoView({ block: "nearest" });
   if (!calme && J.ouverte) await salle.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: chemin(c), opacity: 0 }], { duration: 300, easing: "cubic-bezier(.5,0,.6,1)", fill: "none" }).finished.catch(() => {});
-  if (j !== J.jeton) return; montrer(false); eclats.style.visibility = "hidden"; decharger(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); c.focus({ preventScroll: true });
+  if (j !== J.jeton) return; montrer(false); fermerEclats(); decharger(); oublier(); neige(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); c.focus({ preventScroll: true });
 }
 const pousser = (m, o) => { if (racine.classList.contains("dedans")) return; history.pushState({ case: 1 }, "", "#" + (m.ancre ?? m.id)); ouvrir(m, o); };
 const fermer = () => { if (history.state?.case) history.back(); else { history.replaceState(null, "", location.pathname + location.search); ranger(); } };
@@ -216,6 +238,7 @@ secousse.addEventListener("pointermove", (e) => {
   if (prise.sens === "h" && J.pose && !J.fixe) { const r = secousse.getBoundingClientRect(); regler((e.clientX - r.left) / r.width, true); }
 });
 secousse.addEventListener("pointerup", (e) => { const p = prise; prise = null; if (!p || p.sens) return; if (!J.pose) { if (J.t0) { if (!J.touche) toucher(); poser(performance.now() - J.t0); } } else if (!J.fixe) { const r = secousse.getBoundingClientRect(); regler((e.clientX - r.left) / r.width, true); } });
+secousse.addEventListener("touchstart", (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // reprendre la réglette au bord gauche n'est pas un retour arrière d'iOS
 secousse.addEventListener("pointercancel", () => { prise = null; }); dosage.oninput = () => regler(dosage.value / 100, true);
 let doigt = null; // vers le haut : fermer ; sur le côté, hors de l'image : la case voisine
 salle.addEventListener("touchstart", (e) => { doigt = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, image: secousse.contains(e.target), corps: $("#corps").contains(e.target) } : null; }, { passive: true });
@@ -224,13 +247,13 @@ salle.addEventListener("touchend", (e) => {
   if (dy < -70 && -dy > Math.abs(dx) * 1.5 && (!d.corps || bout)) fermer(); else if (!d.image && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.7) $(dx < 0 ? "#apres" : "#avant").click();
 }, { passive: true });
 addEventListener("keydown", (e) => { if (!J.ouverte || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === "Escape") { e.preventDefault(); fermer(); } else if (e.key === "Tab") { const l = [$("#fermer"), ...salle.querySelectorAll("button, a, input")], i = l.indexOf(document.activeElement); e.preventDefault(); l[i < 0 ? 0 : (i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } else if (document.activeElement !== dosage && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); $(e.key === "ArrowRight" ? "#apres" : "#avant").click(); } });
-addEventListener("resize", () => { if (!J.ouverte) return; plan.style.transition = "none"; mesurer(); habiller(); plan.style.transform = J.pose ? "none" : J.large; void plan.offsetWidth; plan.style.transition = ""; placerRegle(); dessiner(); });
-document.addEventListener("visibilitychange", () => { if (!J.ouverte) return; if (document.hidden) clip.pause(); else clip.play().catch(() => {}); });
+addEventListener("resize", () => { if (!J.ouverte) return; J.geo = ""; habiller(); if (eclats.width) ouvrirEclats(); placerRegle(); dessiner(); });
+document.addEventListener("visibilitychange", () => { neige(); if (!J.ouverte) return; if (document.hidden) clip.pause(); else clip.play().catch(() => {}); });
 
 /* lien direct vers une case : le bouton retour du navigateur mène au calendrier */
 const direct = par.get(decodeURIComponent(location.hash.slice(1))); if (direct) { history.replaceState(null, "", location.pathname + location.search); history.pushState({ case: 1 }, "", "#" + (direct.ancre ?? direct.id)); ouvrir(direct, { vite: direct === FINAL }); }
 /* au repos : polices, mise en page et traits déjà chauds avant la première case */
 const repos = (f) => (window.requestIdleCallback ?? ((g) => setTimeout(g, 200)))(f, { timeout: 2500 });
 if (racine.classList.contains("offert")) addEventListener("load", () => setTimeout(amorcer, 900), { once: true }); if (document.readyState === "complete" && racine.classList.contains("offert")) setTimeout(amorcer, 900);
-repos(() => { if (J.mot) return; J.mot = mots[0]; remplir(J.mot); repos(() => { habiller(); repos(() => { if (!J.ouverte) { J.de = [0, 0]; vol(0.5); eclat(0.3); viderEclats(); } }); }); });
-performance.mark("pret"); window.__page = { J, vus, precharger, suivant };
+repos(() => { if (J.mot) return; J.mot = mots[0]; remplir(J.mot); repos(() => { habiller(); repos(() => { if (!J.ouverte && !leger()) { J.de = [0, 0]; ouvrirEclats(); vol(0.5); eclat(0.3); fermerEclats(); } }); }); });
+if (racine.classList.contains("offert")) neige(); performance.mark("pret"); window.__page = { J, vus, precharger, suivant };
