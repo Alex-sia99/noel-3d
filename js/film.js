@@ -34,13 +34,14 @@ export function monter({ garde, retenir, petit, quitter }) {
   const noter = (force) => { if (mode !== 1 || (!force && performance.now() - retenu < 3000)) return; retenu = performance.now(); garde.t = Math.round(v.currentTime * 10) / 10; garde.loin = Math.round(loin * 10) / 10; retenir(); };
   const clore = (vu) => { if (mode !== 1) return; mode = 0; clearInterval(veille); clearTimeout(cache); if (vu) { garde.film = 1; delete garde.t; delete garde.loin; retenir(); } sortir(); v.pause(); etat(); fini(vu); };
   const cacher = () => { if (mode === 1) clore(true); else if (mode) quitter(); };
+  const finir = () => { if (mode === 2 && v.ended && !temps.matches(":active")) quitter(); }; // terminée : elle se ferme toute seule, sauf si on tient encore la réglette
   const suivre = () => { // ce qui avance tout seul est vu, à la vitesse choisie ; ce qui saute plus loin revient au dernier instant vu
     if (!mode || v.seeking) return; const t = v.currentTime;
     if (mode === 1) { const passe = (performance.now() - note) / 1000; note = performance.now(); if (t > loin + Math.max(1, passe * 2.4 + 0.5)) { v.currentTime = loin; return; } loin = Math.max(loin, t); noter(); }
     peindre(t);
   };
   v.addEventListener("timeupdate", suivre); v.addEventListener("seeked", suivre); v.addEventListener("seeking", () => { if (mode === 1 && v.currentTime > loin + 1.2) v.currentTime = loin; }); v.addEventListener("ratechange", () => { if (mode === 1 && v.playbackRate !== v.defaultPlaybackRate) v.playbackRate = v.defaultPlaybackRate; });
-  v.addEventListener("ended", () => { if (mode === 1) { if (loin >= v.duration - 3) clore(true); else { v.currentTime = loin; lire(); } } else if (mode && !garde.film) { garde.film = 1; retenir(); } });
+  v.addEventListener("ended", () => { if (mode === 1) { if (loin >= v.duration - 3) clore(true); else { v.currentTime = loin; lire(); } } else if (mode) { garde.film = 1; retenir(); finir(); } });
   v.addEventListener("loadedmetadata", () => { if (depart > v.duration - 4) depart = mode === 2 ? 0 : Math.max(0, v.duration - 8); if (depart > 2) v.currentTime = depart; }); // reprise ; parti juste avant la fin : les dernières secondes
   v.addEventListener("error", () => { if (!v.getAttribute("src")) return; const f = sources.shift(); if (f) { poser(f, depart); if (mode) lire(); } else if (mode === 1) clore(false); else if (mode) quitter(); });
   for (const e of ["play", "pause", "volumechange"]) v.addEventListener(e, etat); for (const [e, oui] of [["waiting", true], ["playing", false], ["pause", false]]) v.addEventListener(e, () => projo.classList.toggle("charge", oui && !!mode));
@@ -49,7 +50,7 @@ export function monter({ garde, retenir, petit, quitter }) {
   const pleinEcran = projo.requestFullscreen ?? projo.webkitRequestFullscreen; bPlein.hidden = !pleinEcran && !v.webkitEnterFullscreen;
   const agrandir = () => { if (document.fullscreenElement || document.webkitFullscreenElement) return sortir(); if (!pleinEcran) return v.webkitEnterFullscreen?.(); Promise.resolve(pleinEcran.call(projo)).then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); };
   bJouer.onclick = bLancer.onclick = basculer; bSon.onclick = taire; bPlein.onclick = agrandir; $("#cacher").onclick = cacher; bVite.onclick = () => { garde.vitesse = VITESSES[(VITESSES.indexOf(v.defaultPlaybackRate) + 1) % 3]; retenir(); accelerer(garde.vitesse); };
-  volume.oninput = () => doser(volume.value / 100, false); volume.onchange = () => doser(volume.value / 100); temps.oninput = () => { aller(+temps.value); peindre(+temps.value); };
+  volume.oninput = () => doser(volume.value / 100, false); volume.onchange = () => doser(volume.value / 100); temps.oninput = () => { aller(+temps.value); peindre(+temps.value); }; temps.onchange = () => setTimeout(finir, 60);
   $(".voix").addEventListener("wheel", (e) => { if (volume.hidden) return; e.preventDefault(); doser((v.muted ? 0 : v.volume) - Math.sign(e.deltaY) * 0.05); }, { passive: false });
   projo.addEventListener("pointermove", (e) => { souris = e.pointerType === "mouse"; if (mode && souris) montrer(); }); projo.addEventListener("pointerdown", (e) => { souris = e.pointerType === "mouse"; });
   projo.addEventListener("click", (e) => { // au doigt, en paysage : un premier toucher montre la barre
