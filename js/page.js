@@ -1,5 +1,6 @@
 /** LE CALENDRIER — 24 cases, 24 mots de 3D, et une 25e : le skill. Aucune bibliothèque, aucune 3D calculée ici : des vidéos déjà rendues.
  *  Un clip = une seule vidéo, le plan « sans » en haut, le même plan « avec » en bas. On dessine l'une, l'autre, ou les deux dans un canvas. */
+import { FILM, monter } from "./film.js";
 const $ = (s, r = document) => r.querySelector(s), racine = document.documentElement, calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const debout = matchMedia("(max-width: 899px), (max-aspect-ratio: 1/1), (max-height: 480px)"), affiche = matchMedia("(max-aspect-ratio: 1/1)");
 const borne = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k, sortie = (u) => 1 - (1 - borne(u)) ** 3, hz = (i, n) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -8,7 +9,8 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------------------------------------------------------------- ce que le visiteur a déjà ouvert */
 const CLE = "noel24", garde = (() => { try { return JSON.parse(localStorage.getItem(CLE)) ?? {}; } catch { return {}; } })(), vus = new Set(garde.vus ?? []);
-const retenir = () => { try { localStorage.setItem(CLE, JSON.stringify({ ouvert: garde.ouvert, vus: [...vus] })); } catch { /* navigation privée */ } };
+if (garde.ouvert && !garde.v) garde.skill = 1; garde.v = 2; // venu avant la surprise : il garde le skill
+const retenir = () => { try { localStorage.setItem(CLE, JSON.stringify({ ...garde, vus: [...vus] })); } catch { /* navigation privée */ } };
 
 /* ---------------------------------------------------------------- les cases */
 const ORDRE = [7, 19, 2, 14, 23, 10, 5, 16, 21, 12, 1, 8, 24, 3, 17, 9, 20, 6, 13, 22, 4, 15, 18, 11];
@@ -23,11 +25,20 @@ const porte = (n, motif) => `<span class="porte ${motif}"><span class="num">${n}
 $("#cases").innerHTML = ORDRE.map((n, i) => {
   const m = mots[n - 1], vu = vus.has(m.id); allure.set(n, [PAPIERS[i], MOTIFS[i]]);
   return `<li class="${[1, 4, 9, 12, 18, 21].includes(i) ? "neigeux" : ""}" style="--r:${((hz(i, 3) - 0.5) * 3.4).toFixed(2)}deg;--i:${i}"><button type="button" class="case ${PAPIERS[i]}${vu ? " vue" : ""}" data-ancre="${m.id}" aria-label="${vu ? ech(m.mot) + ", case " + n : "Case " + n}"><span class="dedans-case">${vu ? `<img src="clips/${m.id}-p.webp" alt="" loading="lazy" decoding="async">${nomDe(m)}` : ""}</span>${porte(n, MOTIFS[i])}</button></li>`;
-}).join("") + `<li class="grand" style="--i:26"><button type="button" class="case bordeaux" data-ancre="skill" aria-label="Case 25, le skill creation-3d"><span class="dedans-case"></span><span class="porte etoiles">${NOEUD}<span class="carte-skill"><b class="titre">Le skill</b></span></span></button></li>`;
+}).join("") + `<li class="grand" style="--i:26"><button type="button" class="case bordeaux" data-ancre="skill" ><span class="dedans-case"></span><span class="porte etoiles">${NOEUD}<span class="carte-skill"><b class="titre"></b></span></span></button></li>`;
 const caseDe = (ancre) => $(`#cases [data-ancre="${ancre}"]`);
+/** 24 cases et la surprise : 25 cadeaux */
+const gagnes = () => vus.size + (garde.skill ? 1 : 0);
+/** le grand cadeau : fermé tant qu'il reste une case, puis il s'illumine et s'ouvre */
+const cadeau = caseDe("skill"), etiquette = $(".titre", cadeau), pret = () => !!garde.skill || vus.size >= 24, reste = () => `ncore ${24 - vus.size}\u00a0case${vus.size < 23 ? "s" : ""}`, suite = () => (pret() ? TOUS : mots);
+const emballer = () => { etiquette.textContent = garde.skill ? "Le skill" : "Surprise"; cadeau.classList.remove("dit"); cadeau.setAttribute("aria-label", garde.skill ? "Le skill creation-3d" : pret() ? "Ta surprise est prête" : `Surprise, e${reste()} à ouvrir`); $("#vers-skill").hidden = !garde.skill; };
+const remuer = (images, ms) => (calme ? null : cadeau.animate(images, { duration: ms, easing: "ease-in-out" }));
+const attendre25 = () => { etiquette.textContent = "E" + reste(); cadeau.classList.add("dit"); remuer([0, -4, 4, -3.5, 3, -1.5, 0].map((d) => ({ transform: `rotate(${d}deg)` })), 520); clearTimeout(cadeau._m); cadeau._m = setTimeout(emballer, 2400); };
+const feter = () => { remuer([0, -3, 3, -4, 4, -5, 5, 0].map((d, i) => ({ transform: `scale(${1 + i * 0.012}) rotate(${d}deg)` })), 1300); setTimeout(() => { if (!racine.classList.contains("dedans")) pousser(FINAL); }, calme ? 600 : 1300); };
+const viser = () => { const m = par.get(decodeURIComponent(location.hash.slice(1))); return m === FINAL && !pret() ? undefined : m; };
 
-$("#blocs").innerHTML = "<i></i>".repeat(24); const blocs = [...$("#blocs").children];
-const compter = (saut) => { const n = vus.size; $("#nb").textContent = n; blocs.forEach((b, i) => b.classList.toggle("on", i < n)); racine.classList.toggle("complet", n >= 24); if (saut && !calme) for (const e of [blocs[n - 1], $("#nb")]) e.animate([{ transform: "scale(1)" }, { transform: "scale(1.7)", offset: 0.3 }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,1.8,.4,1)" }); };
+$("#blocs").innerHTML = "<i></i>".repeat(25); const blocs = [...$("#blocs").children];
+const compter = (saut) => { const n = gagnes(), s = n > 1 ? "x" : ""; $("#nb").textContent = n; $("#legende").innerHTML = `Cadeau${s}<em> ouvert${s && "s"}</em>`; blocs.forEach((b, i) => b.classList.toggle("on", i < 24 ? i < vus.size : !!garde.skill)); racine.classList.toggle("complet", vus.size >= 24); racine.classList.toggle("tout", !!garde.skill); emballer(); if (saut && !calme) for (const e of [blocs[garde.skill && vus.size >= 24 ? 24 : vus.size - 1], $("#nb")]) e.animate([{ transform: "scale(1)" }, { transform: "scale(1.7)", offset: 0.3 }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,1.8,.4,1)" }); };
 compter();
 
 /* ---------------------------------------------------------------- ce qui coûte : une neige en un seul petit canvas, des boucles à 60 images/s, et un mode léger que la page prend seule */
@@ -47,20 +58,23 @@ function neiger(now) { // 30 images par seconde ; elle s'arrête d'elle-même d�
 }
 
 /* ---------------------------------------------------------------- l'ouverture : le paquet, la lumière, le calendrier dedans */
-const film = $("#film"), lumiere = $("#lumiere"); let parti = false;
-const eclairer = (images, ms) => (calme ? null : lumiere.animate(images, { duration: ms, easing: "ease-out", fill: "none" }));
+const film = $("#film"), lumiere = $("#lumiere"), cinema = monter({ garde, retenir, petit: () => debout.matches || leger() }); let parti = false, premiere = FILM && !garde.film, plusTard = null;
+const eclairer = (images, ms, fill = "none") => (calme ? null : lumiere.animate(images, { duration: ms, easing: "ease-out", fill }));
+const eteindre = () => { film.onerror = null; film.pause(); film.removeAttribute("src"); film.load(); };
+const eclair = (suite) => { const plein = eclairer([{ opacity: 0 }, { opacity: 1 }], 350, "forwards"); setTimeout(() => { suite(); eclairer([{ opacity: 1 }, { opacity: 1, offset: 0.12 }, { opacity: 0 }], 810); plein?.cancel(); }, calme ? 0 : 440); }; // la lumière tient tant que la page d'après n'est pas posée
+/** le paquet est ouvert : la vidéo la première fois, le calendrier ensuite */
+const entrer = () => { if (!premiere) return arriver(true); premiere = false; eteindre(); cinema.seance(() => eclair(() => arriver(true))); };
 const arriver = (avecPluie) => {
-  garde.ouvert = 1; retenir(); racine.classList.remove("ferme", "joue", "elan"); racine.classList.add("offert"); film.pause(); film.removeAttribute("src"); film.load();
+  garde.ouvert = 1; retenir(); racine.classList.remove("ferme", "joue", "elan"); racine.classList.add("offert"); eteindre(); if (FILM) cinema.ranger(); if (plusTard) setTimeout(() => pousser(plusTard), 1500);
   if (avecPluie && !calme) { racine.classList.add("arrive"); requestAnimationFrame(veiller); setTimeout(() => racine.classList.remove("arrive"), 1700); } neige(); $("#cases .case").focus({ preventScroll: true, focusVisible: false }); amorcer();
 };
 const preparer = () => { if (!film.src && racine.classList.contains("ferme")) { film.src = `clips/ouverture${affiche.matches ? "-v" : ""}.mp4`; film.preload = "auto"; } };
-$("#ouvrir").onclick = () => { // quoi que fasse le réseau, l'image bouge tout de suite et la lumière part au plus tard à 1,7 s
-  if (parti) return; parti = true; if (calme) return arriver(); preparer(); racine.classList.add("elan"); let fait = false, joue = false;
-  const finir = () => { if (fait) return; fait = true; eclairer([{ opacity: 0 }, { opacity: 1, offset: 0.28 }, { opacity: 1, offset: 0.42 }, { opacity: 0 }], 1250); setTimeout(() => arriver(true), 440); setTimeout(() => { lumiere.style.background = ""; }, 1300); }; // la vidéo finit sur ce crème uni
-  film.onplaying = () => { if (fait || joue) return; joue = true; lumiere.style.background = "#fff3d6"; racine.classList.add("joue"); setTimeout(finir, ((film.duration || 3.5) - film.currentTime - 0.6) * 1000); amorcer(); };
+$("#accueil").onclick = () => { // quoi que fasse le réseau, l'image bouge tout de suite et la lumière part au plus tard à 1,7 s
+  if (parti) return; parti = true; if (premiere) cinema.armer(); if (calme) return entrer(); preparer(); racine.classList.add("elan"); let fait = false, joue = false;
+  const finir = () => { if (fait) return; fait = true; eclair(entrer); setTimeout(() => { lumiere.style.background = ""; }, 1300); }; // la vidéo finit sur ce crème uni
+  film.onplaying = () => { if (fait || joue) return; joue = true; lumiere.style.background = "#fff3d6"; racine.classList.add("joue"); setTimeout(finir, ((film.duration || 3.5) - film.currentTime - 0.6) * 1000); if (!premiere) amorcer(); };
   film.onerror = finir; setTimeout(() => { if (!joue) finir(); }, 1700); film.play().catch(() => {});
 };
-$("#passer").onclick = () => { if (!parti) { parti = true; arriver(true); } };
 if (racine.classList.contains("ferme")) (document.readyState === "complete" ? Promise.resolve() : new Promise((r) => addEventListener("load", r, { once: true }))).then(() => setTimeout(preparer, 300));
 
 /* ---------------------------------------------------------------- le lecteur : une seule vidéo, deux moitiés, un canvas */
@@ -182,14 +196,16 @@ function garnir(m) { const c = caseDe(m.id), d = $(".dedans-case", c); if (d.fir
 /** le mot a touché l'image : il est gagné */
 function toucher() {
   J.touche = true; J.mode = J.fixe ? "avec" : "bulle"; salle.classList.remove("avant"); salle.classList.add("claque"); const m = J.mot, neuf = m.n < 25 && !vus.has(m.id); if (!neuf) return;
-  vus.add(m.id); retenir(); setTimeout(() => compter(true), 120); setTimeout(() => garnir(m), 900);
+  vus.add(m.id); retenir(); setTimeout(() => compter(true), 120); setTimeout(() => garnir(m), 900); if (vus.size === 24) voisins(m);
 }
 /** fin du spectacle : le plan se range, la fiche arrive, la réglette glisse jusqu'au milieu */
 function poser(t = 0) {
   J.pose = true; if (!J.touche) toucher(); J.mode = "avec"; secousse.style.transform = ""; fermerEclats(); salle.classList.remove("ecrit", "entree", "charge"); spectacle(false); regle.style.display = J.fixe ? "none" : ""; figer(2600); if (calme || J.fixe) regler(J.fixe ? 0 : 0.5); else { J.p = 0; J.glisse = t + 420; placerRegle(); if (!J.anime) { J.anime = true; requestAnimationFrame(tic); } }
-  precharger(TOUS[J.mot.n % 25]);
+  precharger(suite()[J.mot.n % suite().length]);
 }
-for (const [id, d] of [["avant", 23], ["apres", 0]]) $("#" + id).onclick = () => voisine(TOUS[(J.mot.n + d) % 25]);
+const voisin = (m, id) => { const l = suite(), k = l.length; return l[id === "avant" ? (m.n + k - 2) % k : m.n % k]; };
+const voisins = (m) => { for (const id of ["avant", "apres"]) { const v = voisin(m, id), b = $("#" + id), [p, mo] = allure.get(v.n); b.className = `case mini ${p}`; b.innerHTML = porte(v.n, mo); b.setAttribute("aria-label", v.n < 25 ? `Case ${v.n}` : "La surprise"); } };
+for (const id of ["avant", "apres"]) $("#" + id).onclick = () => voisine(voisin(J.mot, id));
 $("#rejouer").onclick = () => { if (J.fixe) charger(J.mot); else { clip.currentTime = 0; clip.play().catch(() => {}); } lancer(); }; // après un refus, ce toucher débloque la vidéo
 
 /* ---------------------------------------------------------------- la fiche */
@@ -199,7 +215,7 @@ function remplir(m) {
   $("#mot").textContent = "+ " + typo(m.mot); $("#effet").textContent = typo(m.effet); toile.setAttribute("aria-label", `${m.mot} : le même plan, sans à gauche de la réglette, avec à droite.`);
   $("#corps").innerHTML = m.n < 25 ? `${bloc("À dire à l'IA", m.dire)}<section class="reglages"><h3>Réglages de départ</h3><ul>${m.reglages.map((r) => { const i = r.indexOf(" : "); return `<li>${i > 0 ? `<em>${ech(r.slice(0, i))}</em> ${ech(r.slice(i + 3))}` : ech(r)}</li>`; }).join("")}</ul></section>`
     : `<div class="don"><a class="touche" href="https://github.com/Alex-sia99/noel-3d" rel="noopener">Le voir sur GitHub</a></div>${bloc(typo("Colle ce prompt dans Claude Code :"), DIRE_SKILL)}<p class="marque">Système IA</p>`;
-  $("#corps").scrollTop = 0; for (const [id, d] of [["avant", 23], ["apres", 0]]) { const v = TOUS[(m.n + d) % 25], b = $("#" + id), [p, mo] = allure.get(v.n); b.className = `case mini ${p}`; b.innerHTML = porte(v.n, mo); b.setAttribute("aria-label", v.n < 25 ? `Case ${v.n}` : "Case 25, le skill"); }
+  $("#corps").scrollTop = 0; voisins(m); if (m === FINAL && !garde.skill) { garde.skill = 1; retenir(); setTimeout(() => compter(true), 700); }
   const [sans, avec] = m.cotes ?? ["Sans", "Avec"]; $(".cote.sans").textContent = sans; $(".cote.avec").textContent = avec;
 }
 $("#corps").addEventListener("click", async (e) => {
@@ -222,12 +238,17 @@ async function voisine(m) {
 async function ranger() {
   if (!J.ouverte && !racine.classList.contains("dedans")) return; const j = ++J.jeton, m = J.mot, c = caseDe(m.ancre ?? m.id); for (const x of document.querySelectorAll(".pousse")) x.classList.remove("pousse"); if (vus.has(m.id)) { garnir(m); c.classList.add("vue"); } racine.classList.remove("dedans"); c.scrollIntoView({ block: "nearest" });
   if (!calme && J.ouverte) await salle.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: chemin(c), opacity: 0 }], { duration: 300, easing: "cubic-bezier(.5,0,.6,1)", fill: "none" }).finished.catch(() => {});
-  if (j !== J.jeton) return; montrer(false); fermerEclats(); decharger(); oublier(); neige(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); c.focus({ preventScroll: true });
+  if (j !== J.jeton) return; montrer(false); fermerEclats(); decharger(); oublier(); neige(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); c.focus({ preventScroll: true }); if (pret() && !garde.skill) setTimeout(feter, 350);
 }
+/** revoir la vidéo : la salle, la croix, le lecteur ordinaire */
+const calendrier = $("#calendrier"); let reprise = 0, dOu = null;
+const projeter = () => { oublier(); decharger(); racine.classList.add("dedans", "projete"); calendrier.inert = true; cinema.revoir(reprise); };
+const rembobiner = () => { reprise = cinema.ranger(); racine.classList.remove("dedans", "projete"); calendrier.inert = false; neige(); (dOu ?? $("#cases .case")).focus({ preventScroll: true }); };
+if (FILM) { racine.classList.add("avecfilm"); for (const b of document.querySelectorAll("[data-video]")) { b.hidden = false; b.onclick = (e) => { e.preventDefault(); if (racine.classList.contains("dedans")) return; dOu = b; history.pushState({ case: 1 }, "", "#video"); projeter(); }; } }
 const pousser = (m, o) => { if (racine.classList.contains("dedans")) return; history.pushState({ case: 1 }, "", "#" + (m.ancre ?? m.id)); ouvrir(m, o); };
 const fermer = () => { if (history.state?.case) history.back(); else { history.replaceState(null, "", location.pathname + location.search); ranger(); } };
-addEventListener("popstate", () => { const m = par.get(decodeURIComponent(location.hash.slice(1))); if (m) { if (racine.classList.contains("dedans")) { if (m !== J.mot) voisine(m); } else ouvrir(m); } else ranger(); });
-$("#cases").addEventListener("click", (e) => { const b = e.target.closest(".case"); if (b) pousser(par.get(b.dataset.ancre)); });
+addEventListener("popstate", async () => { if (racine.classList.contains("ferme")) return; const a = location.hash.slice(1), m = viser(), enSalle = racine.classList.contains("projete"); if (FILM && a === "video") { if (!enSalle) { await ranger(); projeter(); } return; } if (enSalle) { rembobiner(); if (!m) return; } if (m) { if (racine.classList.contains("dedans")) { if (m !== J.mot) voisine(m); } else ouvrir(m); } else ranger(); });
+$("#cases").addEventListener("click", (e) => { const b = e.target.closest(".case"); if (b === cadeau && !pret()) attendre25(); else if (b) pousser(par.get(b.dataset.ancre)); });
 $("#vers-skill").onclick = (e) => { e.preventDefault(); pousser(FINAL, { vite: true }); }; $("#fermer").onclick = fermer;
 
 /* le doigt, la souris, le clavier */
@@ -246,12 +267,13 @@ salle.addEventListener("touchend", (e) => {
   if (!doigt) return; const d = doigt, dx = e.changedTouches[0].clientX - d.x, dy = e.changedTouches[0].clientY - d.y, k = $("#corps"); doigt = null; const bout = k.scrollHeight <= k.clientHeight + 2;
   if (dy < -70 && -dy > Math.abs(dx) * 1.5 && (!d.corps || bout)) fermer(); else if (!d.image && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.7) $(dx < 0 ? "#apres" : "#avant").click();
 }, { passive: true });
-addEventListener("keydown", (e) => { if (!J.ouverte || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === "Escape") { e.preventDefault(); fermer(); } else if (e.key === "Tab") { const l = [$("#fermer"), ...salle.querySelectorAll("button, a, input")], i = l.indexOf(document.activeElement); e.preventDefault(); l[i < 0 ? 0 : (i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } else if (document.activeElement !== dosage && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); $(e.key === "ArrowRight" ? "#apres" : "#avant").click(); } });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && racine.classList.contains("projete") && !document.fullscreenElement) return fermer(); if (!J.ouverte || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === "Escape") { e.preventDefault(); fermer(); } else if (e.key === "Tab") { const l = [$("#fermer"), ...salle.querySelectorAll("button, a, input")], i = l.indexOf(document.activeElement); e.preventDefault(); l[i < 0 ? 0 : (i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } else if (document.activeElement !== dosage && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); $(e.key === "ArrowRight" ? "#apres" : "#avant").click(); } });
 addEventListener("resize", () => { if (!J.ouverte) return; J.geo = ""; habiller(); if (eclats.width) ouvrirEclats(); placerRegle(); dessiner(); });
 document.addEventListener("visibilitychange", () => { neige(); if (!J.ouverte) return; if (document.hidden) clip.pause(); else clip.play().catch(() => {}); });
 
 /* lien direct vers une case : le bouton retour du navigateur mène au calendrier */
-const direct = par.get(decodeURIComponent(location.hash.slice(1))); if (direct) { history.replaceState(null, "", location.pathname + location.search); history.pushState({ case: 1 }, "", "#" + (direct.ancre ?? direct.id)); ouvrir(direct, { vite: direct === FINAL }); }
+const direct = viser(), attend = racine.classList.contains("ferme"); if (attend) plusTard = direct; if (attend || (!direct && location.hash === "#skill")) history.replaceState(null, "", location.pathname + location.search); if (direct && !attend) { history.replaceState(null, "", location.pathname + location.search); history.pushState({ case: 1 }, "", "#" + (direct.ancre ?? direct.id)); ouvrir(direct, { vite: direct === FINAL }); }
+if (FILM && !attend && location.hash === "#video") { history.replaceState(null, "", location.pathname + location.search); history.pushState({ case: 1 }, "", "#video"); projeter(); }
 /* au repos : polices, mise en page et traits déjà chauds avant la première case */
 const repos = (f) => (window.requestIdleCallback ?? ((g) => setTimeout(g, 200)))(f, { timeout: 2500 });
 if (racine.classList.contains("offert")) addEventListener("load", () => setTimeout(amorcer, 900), { once: true }); if (document.readyState === "complete" && racine.classList.contains("offert")) setTimeout(amorcer, 900);
