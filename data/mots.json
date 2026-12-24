@@ -1,0 +1,334 @@
+{
+ "familles": [
+  {
+   "id": "monde",
+   "nom": "Monde"
+  },
+  {
+   "id": "lumiere",
+   "nom": "Lumière"
+  },
+  {
+   "id": "scene",
+   "nom": "Mise en scène"
+  },
+  {
+   "id": "impact",
+   "nom": "Impact"
+  }
+ ],
+ "mots": [
+  {
+   "n": 1,
+   "id": "rig",
+   "mot": "Rig",
+   "famille": "monde",
+   "effet": "Le corps se plie là où il doit. Il a du poids.",
+   "dire": "Donne-lui un rig complet : bassin, colonne, cou, épaules, coudes, poignets, hanches, genoux, chevilles. Cycle de marche en 24 images, bassin qui descend à chaque appui, pied verrouillé au sol tant qu'il porte.",
+   "reglages": [
+    "Cycle de marche : 24 images",
+    "Bassin : 3 à 4 cm de haut en bas",
+    "Pied d'appui : 0 glissement"
+   ]
+  },
+  {
+   "n": 2,
+   "id": "toon-shading",
+   "mot": "Toon shading",
+   "famille": "monde",
+   "effet": "Un style assumé, tenu d'un bout à l'autre.",
+   "dire": "Rendu toon : trois tons par couleur, bord d'ombre net, contour noir en coque inversée, plus épais sur la silhouette que sur les détails. Ombres teintées, jamais grises.",
+   "reglages": [
+    "Rampe : 3 tons, filtre Nearest",
+    "Contour : 0,3 à 0,5 % de la hauteur de l'image",
+    "Ombre : teinte décalée de 15 à 20° vers le bleu"
+   ]
+  },
+  {
+   "n": 3,
+   "id": "textures",
+   "mot": "Textures",
+   "famille": "monde",
+   "effet": "Le mur devient du crépi, le toit devient des tuiles.",
+   "dire": "Textures procédurales à la bonne échelle : tuiles de 25 cm, crépi à grain fin, bois veiné dans le sens de la planche. Couleur, relief et rugosité varient ensemble. Usure sur les arêtes et en bas des murs.",
+   "reglages": [
+    "Échelle : en centimètres réels",
+    "Rugosité : 0,6 à 0,9 dehors",
+    "Variation de teinte : ± 6 % par tuile"
+   ]
+  },
+  {
+   "n": 4,
+   "id": "ombres-de-contact",
+   "mot": "Ombres de contact",
+   "famille": "monde",
+   "effet": "Plus rien ne flotte.",
+   "dire": "Occlusion ambiante fine et ombres de contact sous les pieds, les roues et le mobilier : très sombres au point de contact, estompées en quelques centimètres, teintées de la couleur du sol.",
+   "reglages": [
+    "Rayon : 0,2 à 0,5 m",
+    "Force : 0,6 à 1",
+    "Sous un pied qui se lève : elle s'efface avec la hauteur"
+   ]
+  },
+  {
+   "n": 5,
+   "id": "herbe-et-vent",
+   "mot": "Herbe et vent",
+   "famille": "monde",
+   "effet": "Le décor respire, même quand personne ne bouge.",
+   "dire": "Herbe instanciée le long des trottoirs, vent en rafales qui traverse la rue en vagues, feuillages qui répondent avec un léger retard. Pointe plus claire que la base.",
+   "reglages": [
+    "Brins : 20 000 à 80 000, instanciés",
+    "Vague : 6 à 10 m, 3 à 5 m/s",
+    "Décalage par brin : aléatoire, jamais synchrone"
+   ]
+  },
+  {
+   "n": 6,
+   "id": "heure-doree",
+   "mot": "Heure dorée",
+   "famille": "lumiere",
+   "effet": "La même rue, mais on a envie d'y être.",
+   "dire": "Heure dorée : soleil à 8° au-dessus de l'horizon, de trois quarts arrière, lumière chaude, ombres longues et bleutées, ciel en dégradé de l'orange au violet.",
+   "reglages": [
+    "Soleil : 5 à 12° de hauteur",
+    "Soleil 3 200 K, ciel 8 000 K",
+    "Clé trois à quatre fois plus forte que l'ambiance"
+   ]
+  },
+  {
+   "n": 7,
+   "id": "rayons",
+   "mot": "Rayons volumétriques",
+   "famille": "lumiere",
+   "effet": "L'air a une épaisseur.",
+   "dire": "Brume légère et rayons volumétriques qui passent entre le personnage et les toits. La source est derrière le sujet, partiellement cachée. Le premier plan reste contrasté.",
+   "reglages": [
+    "Densité : 0,005 à 0,015 par mètre",
+    "Couleur de la brume : celle de l'horizon",
+    "Source cachée à moitié"
+   ]
+  },
+  {
+   "n": 8,
+   "id": "rim-light",
+   "mot": "Rim light",
+   "famille": "lumiere",
+   "effet": "La silhouette se découpe, on ne voit plus qu'elle.",
+   "dire": "Rim light chaude placée derrière le sujet, à l'opposé de la caméra : un liseré fin sur les épaules et la tête, rien sur la face. Fond plus sombre que le liseré.",
+   "reglages": [
+    "Angle : 135 à 170° de la caméra",
+    "Force : 1,5 à 3 fois la clé",
+    "Largeur du liseré : 2 à 4 % du corps"
+   ]
+  },
+  {
+   "n": 9,
+   "id": "bloom",
+   "mot": "Bloom",
+   "famille": "lumiere",
+   "effet": "Les lampes éblouissent, l'œil du robot brûle.",
+   "dire": "Bloom sur les sources seulement : lampadaires, vitrines, œil du robot. Seuil haut pour que la peau, le ciel et les murs clairs ne bavent pas.",
+   "reglages": [
+    "Seuil : 0,9 à 1",
+    "Intensité : 0,2 à 0,4",
+    "Émission des sources : 2 à 6"
+   ]
+  },
+  {
+   "n": 10,
+   "id": "clair-obscur",
+   "mot": "Clair-obscur",
+   "famille": "lumiere",
+   "effet": "Le noir raconte, la lampe désigne.",
+   "dire": "Clair-obscur : une seule source en douche sur le personnage, aucune lumière de remplissage, le décor réduit à quelques arêtes et deux fenêtres allumées.",
+   "reglages": [
+    "Contraste clé / remplissage : 8 pour 1 et plus",
+    "70 % de l'image sous 15 % de luminosité",
+    "Une source, un sujet"
+   ]
+  },
+  {
+   "n": 11,
+   "id": "sol-mouille",
+   "mot": "Sol mouillé",
+   "famille": "lumiere",
+   "effet": "La nuit gagne une deuxième image, à l'envers.",
+   "dire": "Route mouillée après la pluie : flaques irrégulières, reflets des vitrines et des lampadaires étirés à la verticale, bitume sec par plaques entre les flaques.",
+   "reglages": [
+    "Rugosité : 0,05 en flaque, 0,35 sur le mouillé",
+    "Couleur du sol : 40 % plus sombre",
+    "Reflet plus fort en angle rasant"
+   ]
+  },
+  {
+   "n": 12,
+   "id": "etalonnage",
+   "mot": "Étalonnage",
+   "famille": "lumiere",
+   "effet": "Du rendu brut à l'image de film.",
+   "dire": "Étalonnage cinéma : ombres vers le bleu-vert, hautes lumières vers l'ambre, noirs légèrement relevés, saturation resserrée autour de deux teintes, vignette discrète.",
+   "reglages": [
+    "Ombres : teinte 190 à 210°",
+    "Lumières : teinte 35 à 45°",
+    "Vignette : 0,2 à 0,3"
+   ]
+  },
+  {
+   "n": 13,
+   "id": "contre-plongee",
+   "mot": "Contre-plongée",
+   "famille": "scene",
+   "effet": "Le même robot, dix fois plus menaçant.",
+   "dire": "Contre-plongée : caméra à 20 cm du sol, grand-angle, le robot coupe le haut du cadre, le héros minuscule au premier plan pour l'échelle, lignes de la rue qui fuient vers lui.",
+   "reglages": [
+    "Caméra : 0,1 à 0,4 m du sol",
+    "Focale : 18 à 24 mm",
+    "Un repère de taille connue dans le cadre"
+   ]
+  },
+  {
+   "n": 14,
+   "id": "avant-plan",
+   "mot": "Avant-plan",
+   "famille": "scene",
+   "effet": "On n'est plus devant la scène, on est dedans.",
+   "dire": "Place un avant-plan flou et sombre sur un tiers du cadre : feuillage, épaule, encadrement de vitrine. Le sujet reste net dans l'ouverture, et l'avant-plan défile plus vite que lui.",
+   "reglages": [
+    "À 0,3 à 1 m de la caméra",
+    "20 à 35 % du cadre",
+    "Deux à trois fois plus sombre que le sujet"
+   ]
+  },
+  {
+   "n": 15,
+   "id": "profondeur-de-champ",
+   "mot": "Profondeur de champ",
+   "famille": "scene",
+   "effet": "L'œil va exactement où tu veux.",
+   "dire": "Profondeur de champ courte : point sur les yeux, arrière-plan en ronds de lumière, avant-plan fondu. Bascule de point vers le robot quand il bouge.",
+   "reglages": [
+    "Focale : 50 à 85 mm",
+    "Ouverture : f/1,8 à f/2,8",
+    "Bascule de point : 12 à 18 images"
+   ]
+  },
+  {
+   "n": 16,
+   "id": "travelling",
+   "mot": "Travelling",
+   "famille": "scene",
+   "effet": "La caméra se bat avec lui.",
+   "dire": "Travelling circulaire autour du coup : départ lent, accélération sur l'action, arrivée amortie. Des poteaux et des passants défilent au premier plan pour la vitesse.",
+   "reglages": [
+    "Arc : 60 à 120°",
+    "Entrée et sortie amorties, jamais linéaires",
+    "Sujet tenu au même tiers"
+   ]
+  },
+  {
+   "n": 17,
+   "id": "dolly-zoom",
+   "mot": "Dolly zoom",
+   "famille": "scene",
+   "effet": "Le monde bascule derrière lui.",
+   "dire": "Dolly zoom sur la découverte du robot : la caméra recule pendant que la focale s'allonge, le personnage garde exactement la même taille et la rue se referme derrière lui.",
+   "reglages": [
+    "Distance × tan(champ ÷ 2) = constante",
+    "Champ : de 70° à 25°",
+    "Durée : 1,2 à 2 s"
+   ]
+  },
+  {
+   "n": 18,
+   "id": "ralenti",
+   "mot": "Ralenti",
+   "famille": "scene",
+   "effet": "On a le temps de voir le coup arriver.",
+   "dire": "Rampe de vitesse : temps réel pendant l'élan, 20 % de la vitesse sur le dernier mètre avant le contact, retour d'un coup à 100 % juste après.",
+   "reglages": [
+    "Vitesse basse : 15 à 25 %",
+    "Entrée : 4 à 6 images, sortie : 1 à 2",
+    "Calculer les images, ne pas les dupliquer"
+   ]
+  },
+  {
+   "n": 19,
+   "id": "anticipation",
+   "mot": "Anticipation",
+   "famille": "impact",
+   "effet": "Le coup se sent avant de partir.",
+   "dire": "Anticipation avant la frappe : le bassin recule, l'épaule tourne, le poing s'arme derrière l'oreille, une pause très courte, puis le coup part en trois images.",
+   "reglages": [
+    "Armer : 8 à 12 images",
+    "Tenir : 2 à 4 images",
+    "Frapper : 2 à 3 images"
+   ]
+  },
+  {
+   "n": 20,
+   "id": "hit-stop",
+   "mot": "Hit stop",
+   "famille": "impact",
+   "effet": "Trois images figées, et le coup pèse une tonne.",
+   "dire": "Hit stop : fige tout pendant trois images au contact, seul le héros tremble d'un ou deux pixels, puis la cible part d'un coup avec un dépassement.",
+   "reglages": [
+    "Coup moyen : 2 à 3 images",
+    "Gros coup : 4 à 6 images",
+    "La poussière et la caméra attendent aussi"
+   ]
+  },
+  {
+   "n": 21,
+   "id": "impact-frame",
+   "mot": "Impact frame",
+   "famille": "impact",
+   "effet": "On ne la voit pas, on la prend.",
+   "dire": "Impact frame sur LE plus gros coup : deux images en noir et blanc inversé, silhouettes pleines, traits qui partent du point de contact, puis retour direct à la couleur.",
+   "reglages": [
+    "Durée : 2 à 3 images",
+    "Une ou deux par film, pas plus",
+    "Centre : le point de contact, pas l'écran"
+   ]
+  },
+  {
+   "n": 22,
+   "id": "camera-shake",
+   "mot": "Camera shake",
+   "famille": "impact",
+   "effet": "Le sol tremble, toi aussi.",
+   "dire": "Camera shake au moment où le pied touche le sol : fort sur les deux premières images, amorti en un tiers de seconde, translation et légère rotation, bruit continu et non aléatoire image par image.",
+   "reglages": [
+    "Amplitude : 1,5 à 3 % du cadre",
+    "Rotation : 0,5 à 1,5°",
+    "Amorti : 8 à 12 images"
+   ]
+  },
+  {
+   "n": 23,
+   "id": "debris",
+   "mot": "Débris et onde de choc",
+   "famille": "impact",
+   "effet": "Le décor encaisse, donc on y croit.",
+   "dire": "Au contact : un anneau de poussière qui s'étend au sol, des morceaux de bitume de trois tailles qui partent du point d'impact, rebondissent une fois et restent là, des fissures qui durent jusqu'à la fin de la scène.",
+   "reglages": [
+    "Morceaux : 5 gros, 20 moyens, 80 petits",
+    "Anneau : 0 à 8 m en 12 images",
+    "Gravité réelle : 9,8 m/s²"
+   ]
+  },
+  {
+   "n": 24,
+   "id": "aura",
+   "mot": "Aura et éclairs",
+   "famille": "impact",
+   "effet": "La puissance se voit avant de servir.",
+   "dire": "Montée d'énergie : flamme en couches autour du corps, plus dense à la base, éclairs brefs qui changent de forme toutes les deux images, cailloux qui se soulèvent, lumière qui éclaire vraiment le sol et le visage.",
+   "reglages": [
+    "Éclair : 2 à 3 images de vie",
+    "Deux à trois couches, de la claire à la saturée",
+    "Lumière ponctuelle à la couleur de l'aura"
+   ]
+  }
+ ]
+}

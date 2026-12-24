@@ -45,6 +45,7 @@ Un globe, un iris **en creux**, une cornée transparente et bombée par-dessus, 
 5. **Cheveux et barbe** au brin, plantés sur la peau.
 6. **Éclairer comme un portrait** : grande source douce de trois quarts, liseré, reflet dans les yeux. Focale longue (50 à 85 mm) : un grand angle de près déforme le nez.
 7. Garder les **petites asymétries** : c'est là qu'est la ressemblance.
+8. **Viser d'abord le « jeu vidéo récent »**, pas la photo : même forme, vraie peau, vrais cheveux, éclairage de portrait. Un visage presque photographique mais figé met mal à l'aise ; un beau personnage de jeu, beaucoup moins. Les erreurs les plus fréquentes : [fiche 13, « Visage ressemblant »](13-pieges.md).
 
 Blender fait tout cela en ligne de commande, sans ouvrir de fenêtre : un exemple complet et commenté tourne dans `projet/blender/portrait.py` ([fiche 14](14-portrait-blender.md)). EEVEE va vite, Cycles est juste. On rend le personnage en images à fond transparent, puis on les rejoue dans le film.
 

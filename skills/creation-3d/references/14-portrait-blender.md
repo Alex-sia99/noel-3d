@@ -1,4 +1,4 @@
-# 14. Un portrait niveau cinéma, en code
+# 14. Un portrait en code, étape par étape
 
 `projet/blender/portrait.py` fabrique un lutin de A à Z : pas de modèle à télécharger, pas d'image, un seul fichier. Il s'arrête à l'étape voulue, pour montrer ce que chacune apporte.
 

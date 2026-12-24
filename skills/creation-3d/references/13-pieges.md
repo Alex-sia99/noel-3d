@@ -27,6 +27,16 @@
 | Tête qui tourne par le mauvais côté | angle qui passe de +180° à −180° | ramener l'écart entre −π et π avant de mélanger |
 | Tout paraît mou | mêmes courbes partout | varier : `freine`, `accelere`, `depasse` ; ajouter une anticipation |
 
+## Visage ressemblant
+| Symptôme | Cause probable | Remède |
+|---|---|---|
+| « On dirait une greffe de cheveux » | racines plantées trop profond, front dégarni, brins trop courts | racines à 1 mm sous la peau au plus : un brin couché planté à 2 mm fait reculer la lisière de 6 à 8 mm ; cuir chevelu assombri sous les cheveux |
+| « On dirait du maquillage autour des yeux » | la photo projetée contient déjà les cils et l'ombre des paupières | les remplacer dans la texture par la couleur de la joue ; la lumière refait l'ombre |
+| Front qui a l'air mal rasé | l'ombre du dégradé déborde sous la ligne du front | dégradé sur la tempe seulement, front nu juste sous la lisière |
+| Mèches qui virent au roux | cheveu coloré par sa mélanine | couleur directe : brins clairs francs à côté de brins presque noirs, pas un châtain moyen |
+| Barbe posée comme un autocollant | même densité jusqu'au bord | densité qui tombe sur les 6 derniers mm, la peau se devine au travers |
+| « C'est quelqu'un d'autre » alors que le visage est mesuré | épaules, cou et coupe ne sont pas les siens | mesurer aussi le corps ; juger toujours **collé à côté d'une vraie image**, jamais seul |
+
 ## Rendu et outils
 | Symptôme | Cause probable | Remède |
 |---|---|---|

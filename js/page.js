@@ -1,152 +1,234 @@
-/** LA PAGE — ouverture, lexique, guirlande, copie. La 3D (three.js) se charge après le texte : tout est lisible et cliquable avant elle. */
-import { Cadence } from "./cadence.js";
-const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], racine = document.documentElement;
-const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const garde = { lire(k) { try { return localStorage.getItem("noel3d." + k); } catch { return null; } }, ecrire(k, v) { try { localStorage.setItem("noel3d." + k, v); } catch { /* navigation privée */ } } };
-const COULEURS = { idee: "#facc15", forme: "#ff6b61", matiere: "#ff9f4a", lumiere: "#fff1b8", decor: "#5fd394", personnage: "#6cc7ea", animation: "#f489b4", camera: "#a99bf5", montage: "#dfe9ec", impact: "#ff8a75" };
+/** LE CALENDRIER — 24 cases, 24 mots de 3D, et une 25e : le skill. Aucune bibliothèque, aucune 3D calculée ici : des vidéos déjà rendues.
+ *  Un clip = une seule vidéo, le plan « sans » en haut, le même plan « avec » en bas. On dessine l'une, l'autre, ou les deux dans un canvas. */
+const $ = (s, r = document) => r.querySelector(s), racine = document.documentElement, calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const debout = matchMedia("(max-width: 899px), (max-aspect-ratio: 1/1)"), affiche = matchMedia("(max-aspect-ratio: 1/1)");
+const borne = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k, sortie = (u) => 1 - (1 - borne(u)) ** 3, hz = (i, n) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
+const typo = (s) => s.replace(/ ([:;!?»÷])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (\d{3}|[%°a-z]{1,3}\b)/gi, "$1\u00a0$2"), ech = (s) => typo(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* ------------------------------------------------------------------ copier */
-const copier = async (texte, bouton, fait = "Copié") => {
-  let ok = false; try { await navigator.clipboard.writeText(texte); ok = true; } catch { const t = document.createElement("textarea"); t.value = texte; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch { /* rien */ } t.remove(); }
-  const avant = bouton.dataset.texte ?? (bouton.dataset.texte = bouton.textContent); bouton.textContent = ok ? fait : "Sélectionne et copie"; bouton.classList.toggle("fait", ok); clearTimeout(bouton._m); bouton._m = setTimeout(() => { bouton.textContent = avant; bouton.classList.remove("fait"); }, 1800);
+/* ---------------------------------------------------------------- ce que le visiteur a déjà ouvert */
+const CLE = "noel24", garde = (() => { try { return JSON.parse(localStorage.getItem(CLE)) ?? {}; } catch { return {}; } })(), vus = new Set(garde.vus ?? []);
+const retenir = () => { try { localStorage.setItem(CLE, JSON.stringify({ ouvert: garde.ouvert, vus: [...vus] })); } catch { /* navigation privée */ } };
+
+/* ---------------------------------------------------------------- les cases */
+const ORDRE = [7, 19, 2, 14, 23, 10, 5, 16, 21, 12, 1, 8, 24, 3, 17, 9, 20, 6, 13, 22, 4, 15, 18, 11];
+const PAPIERS = ["vert", "creme", "bordeaux", "dore", "vert", "bordeaux", "dore", "bordeaux", "creme", "vert", "bordeaux", "creme", "dore", "vert", "creme", "dore", "vert", "bordeaux", "creme", "dore", "vert", "bordeaux", "dore", "creme"];
+const MOTIFS = ["etoiles", "rayures", "flocons", "pois", "sapins", "croisillons", "flocons", "etoiles", "sapins", "pois", "rayures", "flocons", "rayures", "croisillons", "etoiles", "sapins", "flocons", "pois", "croisillons", "etoiles", "rayures", "sapins", "flocons", "pois"];
+const FINAL = { n: 25, id: "final", ancre: "skill", mot: "Le skill", tape: "+ les 24 d'un coup", effet: "creation-3d, pour Claude Code.", cotes: ["Niveau 4", "Niveau 19"] };
+const { mots } = await (await fetch("data/mots.json")).json(), TOUS = [...mots, FINAL], par = new Map(TOUS.map((m) => [m.ancre ?? m.id, m])), allure = new Map([[25, ["bordeaux", "etoiles"]]]);
+const nomDe = (m) => `<b style="--l:${Math.max(...m.mot.split(/[ -]/).map((x) => x.length))}">${ech(m.mot)}</b>`;
+const NOEUD = '<svg viewBox="0 0 420 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="or" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe48a"/><stop offset=".5" stop-color="#ffc93c"/><stop offset="1" stop-color="#e8981a"/></linearGradient></defs><g fill="url(#or)" stroke="#05060f" stroke-width="6" stroke-linejoin="round"><path d="M-10 142h440v58H-10z"/><path fill="#ffc93c" d="M181-10h58v420h-58z"/><path d="M204 178l-56 84 38-5 15 30 33-108zM216 178l56 84-38-5-15 30-33-108z"/><path d="M206 172C150 172 84 160 82 116 80 72 150 74 206 160zM214 172c56 0 122-12 124-56 2-44-68-42-124 44z"/><path fill="#c97d10" d="M186 158c-30-6-66-20-66-38 0-16 34-8 66 38zM234 158c30-6 66-20 66-38 0-16-34-8-66 38z"/><rect x="184" y="146" width="52" height="50" rx="14"/></g></svg>';
+const porte = (n, motif) => `<span class="porte ${motif}"><span class="num">${n}</span></span>`;
+
+$("#cases").innerHTML = ORDRE.map((n, i) => {
+  const m = mots[n - 1], vu = vus.has(m.id); allure.set(n, [PAPIERS[i], MOTIFS[i]]);
+  return `<li class="${[1, 4, 9, 12, 18, 21].includes(i) ? "neigeux" : ""}" style="--r:${((hz(i, 3) - 0.5) * 3.4).toFixed(2)}deg;--i:${i}"><button type="button" class="case ${PAPIERS[i]}${vu ? " vue" : ""}" data-ancre="${m.id}" aria-label="${vu ? ech(m.mot) + ", case " + n : "Case " + n}"><span class="dedans-case">${vu ? `<img src="clips/${m.id}-p.webp" alt="" loading="lazy" decoding="async">${nomDe(m)}` : ""}</span>${porte(n, MOTIFS[i])}</button></li>`;
+}).join("") + `<li class="grand" style="--i:26"><button type="button" class="case bordeaux" data-ancre="skill" aria-label="Case 25, le skill creation-3d à télécharger"><span class="dedans-case"></span><span class="porte etoiles">${NOEUD}<span class="carte-skill"><b class="titre">Le skill</b></span></span></button></li>`;
+const caseDe = (ancre) => $(`#cases [data-ancre="${ancre}"]`);
+
+$("#blocs").innerHTML = "<i></i>".repeat(24); const blocs = [...$("#blocs").children];
+const compter = (saut) => { const n = vus.size; $("#nb").textContent = n; blocs.forEach((b, i) => b.classList.toggle("on", i < n)); racine.classList.toggle("complet", n >= 24); if (saut && !calme) for (const e of [blocs[n - 1], $("#nb")]) e.animate([{ transform: "scale(1)" }, { transform: "scale(1.7)", filter: "brightness(1.8)", offset: 0.3 }, { transform: "none", filter: "none" }], { duration: 450, easing: "cubic-bezier(.2,1.8,.4,1)" }); };
+compter();
+if (!calme) $("#neige").innerHTML = Array.from({ length: innerWidth < 700 ? 18 : 30 }, (_, i) => `<i style="left:${(hz(i, 1) * 104 - 2).toFixed(1)}%;width:${(5 + hz(i, 2) * 11).toFixed(1)}px;aspect-ratio:1;--x:${((hz(i, 4) - 0.5) * 180).toFixed(0)}px;animation-duration:${(8 + hz(i, 5) * 9).toFixed(1)}s;animation-delay:-${(hz(i, 6) * 17).toFixed(1)}s"></i>`).join("");
+
+/* ---------------------------------------------------------------- l'ouverture : le paquet, la lumière, le calendrier dedans */
+const film = $("#film"), lumiere = $("#lumiere"); let parti = false;
+const eclairer = (images, ms) => (calme ? null : lumiere.animate(images, { duration: ms, easing: "ease-out", fill: "none" }));
+const arriver = (avecPluie) => {
+  garde.ouvert = 1; retenir(); racine.classList.remove("ferme", "joue", "elan"); racine.classList.add("offert"); film.pause(); film.removeAttribute("src"); film.load();
+  if (avecPluie && !calme) { racine.classList.add("arrive"); setTimeout(() => racine.classList.remove("arrive"), 1700); } $("#cases .case").focus({ preventScroll: true, focusVisible: false }); amorcer();
 };
-for (const b of $$(".copier[data-de]")) b.onclick = () => copier($("#" + b.dataset.de).textContent.trim().replace(/\u00a0/g, " "), b);
-
-/** Un curseur sous le doigt : on attend de savoir si le geste règle (horizontal) ou fait défiler la page (vertical). */
-const auDoigt = (c, regler, lire) => {
-  let d = null; const finir = () => { const x = d; d = null; if (x && x.v !== null) { regler(x.v); c.value = x.v; } };
-  c.oninput = () => { if (d) d.v = +c.value; else regler(+c.value); };
-  c.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") d = { x: e.clientX, y: e.clientY, v: null }; });
-  c.addEventListener("pointermove", (e) => { if (d && Math.abs(e.clientX - d.x) > 5 && Math.abs(e.clientX - d.x) > Math.abs(e.clientY - d.y)) finir(); });
-  c.addEventListener("pointerup", finir); c.addEventListener("pointercancel", () => { if (d) setTimeout(() => { d = null; c.value = lire(); }, 60); });
+const preparer = () => { if (!film.src && racine.classList.contains("ferme")) { film.src = `clips/ouverture${affiche.matches ? "-v" : ""}.mp4`; film.preload = "auto"; } };
+$("#ouvrir").onclick = () => { // quoi que fasse le réseau, l'image bouge tout de suite et la lumière part au plus tard à 1,7 s
+  if (parti) return; parti = true; if (calme) return arriver(); preparer(); racine.classList.add("elan"); let fait = false, joue = false;
+  const finir = () => { if (fait) return; fait = true; eclairer([{ opacity: 0 }, { opacity: 1, offset: 0.28 }, { opacity: 1, offset: 0.42 }, { opacity: 0 }], 1250); setTimeout(() => arriver(true), 440); setTimeout(() => { lumiere.style.background = ""; }, 1300); }; // la vidéo finit sur ce crème uni
+  film.onplaying = () => { if (fait || joue) return; joue = true; lumiere.style.background = "#fff3d6"; racine.classList.add("joue"); setTimeout(finir, ((film.duration || 3.5) - film.currentTime - 0.6) * 1000); amorcer(); };
+  film.onerror = finir; setTimeout(() => { if (!joue) finir(); }, 1700); film.play().catch(() => {});
 };
+$("#passer").onclick = () => { if (!parti) { parti = true; arriver(true); } };
+if (racine.classList.contains("ferme")) (document.readyState === "complete" ? Promise.resolve() : new Promise((r) => addEventListener("load", r, { once: true }))).then(() => setTimeout(preparer, 300));
 
-/* ------------------------------------------------------------------ le portrait en cinq étapes */
-{
-  const z = $("#portrait"), vues = $$(".visage img", z), noms = $$(".noms button", z), c = $(".glisse", z), auto = $(".auto", z), dit = $("#dit-visage");
-  const TEXTES = ["La forme seule\u00a0: une boule et des bosses douces.", "Une peau qui laisse passer un peu de lumière, comme la vraie.", "Des yeux en trois couches.", "Les cheveux, les sourcils, les cils et le duvet.", "Un vrai éclairage et un arrière-plan flou."];
-  let n = 4, joue = false, vu = false, m = 0;
-  const aller = (k) => {
-    n = k; vues.forEach((x, i) => x.classList.toggle("la", i <= k)); noms.forEach((b, i) => { if (i === k) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); dit.textContent = TEXTES[k];
-    c.value = k; c.setAttribute("aria-valuetext", `${k + 1} sur 5, ${noms[k].textContent}`); $(".visage", z).setAttribute("aria-label", `Portrait d'un lutin inventé, étape ${k + 1} sur 5 : ${noms[k].textContent.toLowerCase()}`);
-  };
-  // avance toute seule tant que le visage est à l'écran ; le premier geste arrête la lecture
-  const suite = () => { clearTimeout(m); if (joue && vu) m = setTimeout(() => { const k = (n + 1) % 5; if (vues[k].complete) aller(k); suite(); }, n === 4 ? 4200 : 2300); };
-  const lecture = (oui) => { joue = oui; auto.setAttribute("aria-pressed", String(oui)); suite(); }, choix = (k) => { lecture(false); aller(k); };
-  auDoigt(c, choix, () => n); noms.forEach((b, i) => { b.onclick = () => choix(i); }); auto.onclick = () => { if (!joue) aller((n + 1) % 5); lecture(!joue); }; aller(calme ? 4 : 0); lecture(!calme);
-  new IntersectionObserver(([e]) => { vu = e.isIntersecting; suite(); }, { threshold: 0.35 }).observe($(".visage", z));
+/* ---------------------------------------------------------------- le lecteur : une seule vidéo, deux moitiés, un canvas */
+const salle = $("#salle"), plan = $("#plan"), secousse = $("#secousse"), clip = $("#clip"), toile = $("#toile"), g = toile.getContext("2d", { alpha: false }), regle = $("#regle"), dosage = $("#dosage"), eclats = $("#eclats"), gx = eclats.getContext("2d"), tapee = $("#tapee");
+const VOL = 340, OUV = 550; // la mécanique de la vidéo, en millisecondes
+/** mots où tout se joue à un instant du clip : le geste entier sans, puis il repart du début avec. Durées en secondes [sans, avec] avant la réglette */
+const COUPS = { anticipation: [2.1, 2.7], "hit-stop": [1.45, 2], "impact-frame": [1.4, 2], "camera-shake": [1.3, 2.2], debris: [1.5, 2.2], ralenti: [1.4, 3.2], travelling: [1.6, 3], "dolly-zoom": [1.2, 3] };
+/** le mot qui ne dure que quelques images : le film s'arrête dessus dès qu'on touche à la réglette, puis il repart */
+const ARRET = { "impact-frame": 1.03 };
+const relacher = () => { clearTimeout(J.repart); J.repart = 0; };
+const figer = (ms) => { const a = ARRET[J.mot?.id]; if (!a || J.fixe) return; if (!J.repart) { clip.pause(); clip.currentTime = a; } clearTimeout(J.repart); J.repart = setTimeout(() => { J.repart = 0; if (J.ouverte) clip.play().catch(() => {}); }, ms); };
+const montrer = (oui) => { J.ouverte = oui; salle.classList.toggle("ouverte", oui); };
+const J = { ouverte: false, mot: null, jeton: 0, mode: "", k: 0, p: 0.5, anime: false, fixe: null, W: 0, H: 0, t0: 0 };
+const suivant = { ancre: null, url: null, jeton: 0 };
+
+/** le clip d'après arrive en entier pendant qu'on regarde celui-ci */
+async function precharger(m) {
+  if (navigator.connection?.saveData || suivant.ancre === m.id) return; oublier(); suivant.ancre = m.id; const j = ++suivant.jeton;
+  try { const r = await fetch(`clips/${m.id}.mp4`, { priority: "low" }); if (!r.ok) return; const b = await r.blob(); if (j === suivant.jeton) suivant.url = URL.createObjectURL(b); } catch { /* il se chargera à l'ouverture */ }
+}
+const oublier = () => { if (suivant.url) URL.revokeObjectURL(suivant.url); suivant.url = suivant.ancre = null; suivant.jeton++; };
+/** le décodeur vidéo démarre avant la première case, pas pendant qu'elle s'ouvre */
+let amorce = 0; async function amorcer() {
+  if (amorce++) return; const m = mots.find((x) => !vus.has(x.id)); if (!m) return; await precharger(m); if (J.ouverte || J.jeton || suivant.ancre !== m.id || !suivant.url) return;
+  clip.src = suivant.url; try { await clip.play(); if (!J.jeton) clip.pause(); } catch { /* lecture refusée sans geste : la case s'en chargera */ }
+}
+let enCours = null;
+const charger = (m) => {
+  decharger(); J.fixe = null; g.fillStyle = "#0a0e24"; g.fillRect(0, 0, toile.width, toile.height); if (suivant.ancre === m.id && suivant.url) { enCours = suivant.url; suivant.url = suivant.ancre = null; clip.src = enCours; } else clip.src = `clips/${m.id}.mp4`;
+  const image = () => { if (!clip.getAttribute("src") || J.mot !== m) return; const i = new Image(); i.onload = () => { if (J.mot === m) { J.fixe = i; dessiner(); } }; i.src = `clips/${m.id}.webp`; };
+  clip.onerror = image; clip.play().catch((e) => { if (e.name === "NotAllowedError") image(); }); // vidéo absente, ou téléphone en économie d'énergie : l'image et la fiche
+};
+const decharger = () => { relacher(); clip.onerror = null; clip.pause(); if (clip.hasAttribute("src")) { clip.removeAttribute("src"); clip.load(); } if (enCours) { URL.revokeObjectURL(enCours); enCours = null; } };
+
+const moitie = (bas, x0, x1) => {
+  const { W, H } = J, vw = clip.videoWidth, vh = clip.videoHeight / 2; let sh = vh - 2, sw = (sh * W) / H; if (sw > vw) { sw = vw; sh = (sw * H) / W; }
+  g.drawImage(clip, (vw - sw) / 2 + sw * x0, (vh - sh) / 2 + (bas ? vh : 0), sw * (x1 - x0), sh, W * x0, 0, W * (x1 - x0), H);
+};
+function dessiner() {
+  const { W, H } = J; if (!W) return;
+  if (J.fixe) { const i = J.fixe, sw = Math.min(i.width, (i.height * W) / H); g.drawImage(i, (i.width - sw) / 2, 0, sw, i.height, 0, 0, W, H); return; }
+  if (clip.readyState < 2 || !clip.videoWidth) return;
+  if (J.mode === "avec") { const p = J.p; if (p < 0.999) moitie(true, p, 1); if (p > 0.001) moitie(false, 0, p); return; }
+  moitie(false, 0, 1); if (J.mode !== "bulle") return;
+  // la bulle : départ sec, arrivée douce, un bord de lumière qui s'éteint
+  const k = J.k, x = W * 0.5, y = H * 0.46, r = (Math.hypot(W / 2, H * 0.54) + 40) * (1 - (1 - k) ** 2.2); if (r < 2) return;
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.clip(); moitie(true, 0, 1); g.restore(); const o = Math.min(1, 1.5 * (1 - k)), e = W / 1280;
+  g.beginPath(); g.arc(x, y, r, 0, 6.2832); for (const [l, c] of [[46, `rgba(255,190,60,${0.25 * o})`], [22, `rgba(255,214,110,${0.6 * o})`], [8, `rgba(255,255,240,${o})`]]) { g.lineWidth = l * e * (1.25 - 0.6 * k); g.strokeStyle = c; g.stroke(); }
+}
+const placerRegle = () => { regle.style.transform = `translateX(${(J.p * secousse.clientWidth).toFixed(1)}px)`; };
+const regler = (p, main) => { J.p = borne(p); placerRegle(); if (main) { J.glisse = 0; dosage.value = Math.round(J.p * 100); figer(1200); } dosage.setAttribute("aria-valuetext", `avec sur ${Math.round(100 - J.p * 100)} % de l'image`); if (!J.anime) dessiner(); };
+
+const surImage = clip.requestVideoFrameCallback ? () => { J.neuve = true; if (!J.anime) dessiner(); if (J.ouverte) clip.requestVideoFrameCallback(surImage); else J.suit = false; } : () => { J.pair = !J.pair; J.neuve = true; if (J.pair && !J.anime) dessiner(); if (J.ouverte) requestAnimationFrame(surImage); else J.suit = false; };
+const suivre = () => { if (J.suit) return; J.suit = true; clip.requestVideoFrameCallback ? clip.requestVideoFrameCallback(surImage) : requestAnimationFrame(surImage); };
+
+/* ---------------------------------------------------------------- le mot qui part, l'éclat */
+const viderEclats = () => { gx.setTransform(1, 0, 0, 1, 0, 0); gx.clearRect(0, 0, eclats.width, eclats.height); };
+function vol(u) {
+  const { de: a, vers: b, S } = J, m = [mix(a[0], b[0], 0.45) - 120 * S, Math.min(a[1], b[1]) - 60 * S], en = (k) => { const q = borne(k) ** 1.5, p = 1 - q; return [p * p * a[0] + 2 * p * q * m[0] + q * q * b[0], p * p * a[1] + 2 * p * q * m[1] + q * q * b[1]]; };
+  const [x, y] = en(u), R = mix(26, 42, u) * S, T = []; for (let i = 1; i < 17; i++) if (u - i * 0.03 > -0.02) T.push([...en(u - i * 0.03), 1 - i / 17]);
+  gx.lineCap = "round"; T.forEach(([tx, ty, f], i) => { const [px, py] = i ? T[i - 1] : [x, y]; for (const [l, c] of [[3.6, `rgba(255,171,31,${0.28 * f})`], [1.6, `rgba(255,217,107,${0.85 * f})`]]) { gx.lineWidth = R * l * f; gx.strokeStyle = c; gx.beginPath(); gx.moveTo(px, py); gx.lineTo(tx, ty); gx.stroke(); } gx.fillStyle = `rgba(255,244,201,${0.9 * f})`; gx.beginPath(); gx.arc(tx + (hz(i, 1) - 0.5) * 90 * S, ty + (hz(i, 41) - 0.5) * 90 * S, (2 + 6 * f * hz(i, 9)) * S, 0, 6.2832); gx.fill(); });
+  const d = gx.createRadialGradient(x, y, 0, x, y, R * 2.6); d.addColorStop(0, "rgba(255,226,138,.95)"); d.addColorStop(1, "rgba(255,178,30,0)"); gx.fillStyle = d; gx.beginPath(); gx.arc(x, y, R * 2.6, 0, 6.2832); gx.fill();
+  gx.fillStyle = "#ffdf7e"; gx.strokeStyle = "#05060f"; gx.lineWidth = 5 * S; gx.beginPath(); gx.arc(x, y, R, 0, 6.2832); gx.fill(); gx.stroke(); gx.lineWidth = 9 * S; gx.beginPath(); gx.moveTo(x - R / 2, y); gx.lineTo(x + R / 2, y); gx.moveTo(x, y - R / 2); gx.lineTo(x, y + R / 2); gx.stroke();
+}
+function eclat(u) {
+  const { vers: [x, y], S } = J, k = sortie(u), o = (1 - u) ** 1.4, r = mix(80, 300, k) * S, d = gx.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, `rgba(255,255,255,${o})`); d.addColorStop(0.4, `rgba(255,242,189,${0.8 * o})`); d.addColorStop(1, "rgba(255,194,46,0)"); gx.fillStyle = d; gx.beginPath(); gx.arc(x, y, r, 0, 6.2832); gx.fill(); gx.lineCap = "round"; gx.globalAlpha = o; gx.lineWidth = (8 * (1 - k) + 2) * S;
+  for (let i = 0; i < 18; i++) { const h = ((i + hz(i, 8) * 0.7) / 18) * 6.2832, a = mix(70, 250 + 170 * hz(i, 15), k) * S, l = (30 + 70 * hz(i, 11) * (1 - k)) * S; gx.strokeStyle = i % 3 ? "#ffe07a" : "#fff"; gx.beginPath(); gx.moveTo(x + Math.cos(h) * a, y + Math.sin(h) * a); gx.lineTo(x + Math.cos(h) * (a + l), y + Math.sin(h) * (a + l)); gx.stroke(); } gx.globalAlpha = 1;
 }
 
-/* ------------------------------------------------------------------ barre, flocons, film */
-const accueil = $("#accueil"); new IntersectionObserver(([e]) => { $("#barre").classList.toggle("pleine", e.intersectionRatio < 0.9); racine.classList.toggle("dans-accueil", e.isIntersecting && e.intersectionRatio > 0.15); }, { threshold: [0, 0.15, 0.9, 1] }).observe(accueil);
-if (!calme) $(".flocons").innerHTML = Array.from({ length: innerWidth < 700 ? 9 : 18 }, (_, i) => { const r = (n) => { const x = Math.sin(i * 91.7 + n * 47.3) * 43758.5453; return x - Math.floor(x); }, s = 3 + r(1) * 5; return `<i style="left:${(r(2) * 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;--d:${((r(3) - 0.5) * 160).toFixed(0)}px;animation-duration:${(13 + r(4) * 13).toFixed(1)}s;animation-delay:-${(r(5) * 26).toFixed(1)}s"></i>`; }).join("");
-const film = $("#film"), filmSon = $("#film-son");
-new IntersectionObserver(([e]) => { if (e.isIntersecting && !calme) film.play().catch(() => {}); else film.pause(); }, { threshold: 0.4 }).observe(film); if (calme) film.controls = true;
-filmSon.onclick = () => { film.muted = !film.muted; filmSon.setAttribute("aria-pressed", String(!film.muted)); filmSon.setAttribute("aria-label", film.muted ? "Activer le son du film" : "Couper le son du film"); if (!film.muted) { film.currentTime = 0; film.play().catch(() => {}); } };
-
-/* ------------------------------------------------------------------ le moteur 3D, chargé une seule fois */
-let promesse = null; const kit = () => (promesse ??= import("./demo-kit.js").then((m) => ({ m, moteur: m.nouveauMoteur({ calme }) })));
-
-/* ------------------------------------------------------------------ l'ouverture */
-const son = { ctx: null, actif: false,
-  basculer() { this.actif = !this.actif; if (this.actif) { this.ctx ??= new (window.AudioContext || window.webkitAudioContext)(); this.ctx.resume(); this.note(1318.5, 0, 0.05); } const b = $("#son"); b.setAttribute("aria-pressed", String(this.actif)); $("span", b).textContent = this.actif ? "Son activé" : "Son coupé"; },
-  /** une clochette : trois partiels qui s'éteignent */
-  note(f, dt = 0, v = 0.12) { const c = this.ctx; if (!c || !this.actif) return; const t = c.currentTime + dt; for (const [r, a, d] of [[1, 1, 1.6], [2.76, 0.42, 0.8], [5.4, 0.18, 0.35]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * r; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * a, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + 0.05); } },
-  souffle(dt, duree, f0, f1, v) { const c = this.ctx; if (!c || !this.actif) return; const n = Math.floor(c.sampleRate * duree), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + dt; s.buffer = b; f.type = "bandpass"; f.Q.value = 0.9; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + duree); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + duree * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + duree); s.connect(f).connect(g).connect(c.destination); s.start(t); },
-  boum(dt) { const c = this.ctx; if (!c || !this.actif) return; const t = c.currentTime + dt, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.22); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.36); },
-  ouverture() { this.souffle(0.05, 0.75, 900, 3200, 0.1); this.souffle(0.7, 0.8, 2600, 700, 0.09); this.boum(1.72); this.souffle(1.72, 0.9, 500, 5200, 0.16); [659.3, 784, 987.8, 1174.7, 1318.5, 1568, 1975.5, 2349.3].forEach((f, i) => this.note(f, 1.8 + i * 0.085, 0.09)); [1318.5, 1975.5, 2637].forEach((f) => this.note(f, 2.75, 0.07)); } };
-$("#son").onclick = () => son.basculer();
-
-const O = { scene: null, T: racine.classList.contains("ouvert") ? 99 : null, t0: 0, demande: false, visible: true, echelle: 0, cadence: new Cadence(4), sx: 0, sy: 0, vx: 0, vy: 0, leger: false, actif: false };
-const etatOuvert = () => { racine.classList.remove("ferme", "en-cours"); racine.classList.add("ouvert"); garde.ecrire("ouvert", "1"); };
-const ouvrir = async () => {
-  if (O.T !== null || O.demande) return; O.demande = true;
-  // la 3D finit de se préparer : on patiente un peu, le paquet frémit (6 s au plus)
-  if (!calme && !O.scene) { const b = $("#ouvrir"), avant = b.textContent; b.textContent = "Je défais le nœud…"; racine.classList.add("patiente"); await Promise.race([chargerScene(), new Promise((r) => setTimeout(r, 6000))]); b.textContent = avant; racine.classList.remove("patiente"); if (O.T !== null) return; }
-  son.ouverture();
-  if (calme || !O.scene) { O.T = 99; etatOuvert(); $("#mot-ouvert").querySelector("a").focus({ preventScroll: true }); tourner(); return; } // sans 3D prête ou sans animations : on ouvre tout de suite
-  O.T = 0; racine.classList.add("en-cours", "ouvert"); racine.classList.remove("ferme"); tourner();
+/* ---------------------------------------------------------------- le déroulé d'une case */
+const mesurer = () => { // la place finale du plan, puis de quoi l'étirer à tout l'écran pendant le spectacle : une fois par taille d'écran
+  plan.style.transition = "none"; plan.style.transform = "none"; const b = plan.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, h = debout.matches ? 0 : 1, s = h ? Math.min(Math.max(vw / b.width, vh / b.height), 1.25 * Math.min(vw / b.width, vh / b.height)) : 1, cy = h ? vh / 2 : vh * 0.46;
+  J.large = `translate(${(vw / 2 - b.left - b.width / 2).toFixed(1)}px,${(cy - b.top - b.height / 2).toFixed(1)}px) scale(${s.toFixed(4)})`; J.vers = [vw / 2, cy - 0.04 * b.height * s]; J.S = Math.min(1.15, Math.max(0.55, Math.min(vw, vh * 1.3) / 1200));
+  const e = Math.min(debout.matches ? 2 : 1.5, devicePixelRatio || 1), W = Math.min(1280, Math.round(b.width * Math.max(e, h ? s : 1))), H = Math.round((W * b.height) / b.width); if (toile.width !== W || toile.height !== H) { toile.width = W; toile.height = H; } J.W = W; J.H = H; J.e = Math.min(1.5, devicePixelRatio || 1); const ew = Math.round(vw * J.e), eh = Math.round(vh * J.e); if (eclats.width !== ew || eclats.height !== eh) { eclats.width = ew; eclats.height = eh; }
+  J.tel = debout.matches && vh >= 480; J.place = J.tel ? vw - 28 : b.width * 0.9; J.geo = vw + "x" + vh;
+  plan.style.setProperty("--g", h ? `translate(${((22 - (vw / 2 - (b.width * s) / 2)) / s - b.width * 0.026).toFixed(1)}px,${((96 - (cy - (b.height * s) / 2)) / s - b.height * 0.04).toFixed(1)}px)` : "none");
 };
-const passer = () => { O.T = 99; O.demande = true; etatOuvert(); $("#mot-ouvert").querySelector("a").focus({ preventScroll: true }); tourner(); };
-$("#ouvrir").onclick = ouvrir; $("#scene").onclick = ouvrir; $("#passer").onclick = passer; addEventListener("keydown", (e) => { if (e.key === "Escape" && O.T === null) passer(); });
-$("#revoir").onclick = () => { scrollTo({ top: 0, behavior: "instant" }); O.T = null; O.demande = false; racine.classList.remove("ouvert", "en-cours"); racine.classList.add("ferme"); $("#ouvrir").focus({ preventScroll: true }); tourner(); };
-addEventListener("pointermove", (e) => { O.vx = (e.clientX / innerWidth) * 2 - 1; O.vy = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
-const toile = $("#scene");
-const image = (now) => {
-  O.actif = false; if (!O.scene || !O.visible || document.hidden) return; if (now - O.avant < 10.5 && !calme) { O.actif = true; requestAnimationFrame(image); return; }
-  const dt = Math.max(0, Math.min(0.1, (now - O.avant) / 1000)), debut = performance.now(); O.avant = now; O.t = (O.t ?? 1) + dt; if (O.T !== null && O.T < 90) { O.T += dt; if (O.T > 3.1 && racine.classList.contains("en-cours")) { etatOuvert(); } if (O.T > 60) O.T = 60; }
-  O.sx += (O.vx - O.sx) * 0.04; O.sy += (O.vy - O.sy) * 0.04;
-  const w = toile.clientWidth, h = toile.clientHeight, n = O.cadence.n; O.echelle = Math.max(0.6, Math.min(devicePixelRatio || 1, 1.6, Math.sqrt(1.7e6 / (w * h)) || 1) * [1, 0.8, 0.66, 0.66, 0.5][n]); O.leger = n > 2; O.scene.taille(w, h, O.echelle);
-  if (O.scene.image(O.T, O.t, { sx: calme ? 0 : O.sx, sy: calme ? 0 : O.sy, calme, leger: O.leger }) && !toile.classList.contains("la")) toile.classList.add("la");
-  if (calme) return; O.cadence.tic(dt, (performance.now() - debut) / 1000, now); O.actif = true; requestAnimationFrame(image);
+const habiller = () => {
+  if (J.geo !== innerWidth + "x" + innerHeight) mesurer(); const { tel, place } = J, taille = (txt, police, plus) => { gx.font = police.replace("%", "100px"); return (place - 2) / (gx.measureText(typo(txt)).width / 100 + plus); }; // la vraie largeur du texte, sans mise en page
+  plan.style.setProperty("--te", Math.min(23, taille(J.mot.effet, "600 % Barlow", 1.62 + 0.016 * J.mot.effet.length)).toFixed(1) + "px"); plan.style.setProperty("--t", Math.min(tel ? 50 : 60, taille("+ " + J.mot.mot.toUpperCase(), "700 % Fredoka", 0.14 + 0.019 * (J.mot.mot.length + 2) + 0.12 * J.mot.mot.split(" ").length) * (tel ? 1 : 0.86)).toFixed(1) + "px");
 };
-const tourner = () => { if (O.actif || !O.scene || !O.visible) return; O.actif = true; O.avant = performance.now() - 16; requestAnimationFrame(image); };
-new IntersectionObserver(([e]) => { O.visible = e.isIntersecting; if (O.visible) { if (!O.scene) chargerScene(); tourner(); } }).observe(accueil);
-document.addEventListener("visibilitychange", tourner); addEventListener("resize", tourner);
-let chargement = null; function chargerScene() { chargement ??= (async () => { try { const { moteur } = await kit(), { creerOuverture } = await import("./ouverture.js"), s = creerOuverture(moteur, toile); if (!(await s.preparer())) return; O.scene = s; tourner(); } catch (e) { console.warn("Ouverture sans 3D :", e.message); } })(); return chargement; }
+const spectacle = (oui) => { salle.classList.toggle("cinema", oui); plan.style.transform = oui ? J.large : "none"; };
 
-/* ------------------------------------------------------------------ le lexique */
-const PAQUET = '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#d63a43" d="M9 27h46v30H9z"/><path fill="#e2525a" d="M6 18h52v11H6z"/><path fill="#facc15" d="M28 18h8v39h-8z"/><path fill="none" stroke="#facc15" stroke-width="4" d="M32 18C22 2 10 10 20 16c4 2 8 2 12 2 10-16 22-8 12-2-4 2-8 2-12 2z"/></svg>';
-const plat = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’']/g, " "), ech = (s) => s.replace(/ ([:;!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let TERMES = [], cartes = new Map(), famille = "tout", allumees = new Set((garde.lire("vus") ?? "").split(",").filter(Boolean)); const ampoules = new Map();
-
-const carteHTML = (t) => `<article class="carte" id="${t.id}" style="--c:${COULEURS[t.famille]}" aria-labelledby="t-${t.id}">
-  <header><div><h4 id="t-${t.id}">${ech(t.mot)}</h4>${plat(t.en) !== plat(t.mot) ? `<p class="en" lang="en">${ech(t.en)}</p>` : ""}</div>${t.video ? '<p class="vu">vu dans<br>la vidéo</p>' : ""}</header>
-  <div class="scene charge"><canvas width="400" height="300" role="img" aria-label="Démo de « ${ech(t.mot)} ». Sans : ${ech(t.sans)}. Avec : ${ech(t.avec)}."></canvas><div class="attente">${PAQUET}<span></span></div><span class="etat" aria-hidden="true" hidden>Sans</span></div>
-  <div class="reglage"><button type="button" class="b0" aria-label="Voir sans : ${ech(t.mot)}">Sans</button><input class="glisse" type="range" min="0" max="1" step="0.01" value="0" aria-label="Dosage de l'effet « ${ech(t.mot)} »"><button type="button" class="b1" aria-label="Voir avec : ${ech(t.mot)}">Avec</button><button type="button" class="auto" aria-pressed="${!calme}" aria-label="Lecture automatique"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="jouer" d="M8 5.2v13.6L19 12z"/><path class="arreter" d="M7 5.5h3.6v13H7zm6.4 0H17v13h-3.6z"/></svg></button></div>
-  <p class="legende"><b>Sans :</b> ${ech(t.sans)}</p>
-  <p class="def">${ech(t.def)}</p>
-  <div class="dire"><div><h5>À dire à l'IA</h5><button type="button" class="partage" aria-label="Copier le lien vers « ${ech(t.mot)} »">Lien</button><button type="button" class="copier" aria-label="Copier la phrase de « ${ech(t.mot)} »">Copier</button></div><p>${ech(t.dire)}</p></div>
-</article>`;
-
-const allumer = (id) => { if (!allumees.has(id)) { allumees.add(id); garde.ecrire("vus", [...allumees].join(",")); } ampoules.get(id)?.classList.add("allumee"); $("#allumees").textContent = [...allumees].filter((x) => cartes.has(x)).length; if (allumees.size >= 100) $(".compte").innerHTML = "<strong>100 sur 100.</strong> Toute la guirlande brille : tu parles la 3D."; };
-
-function guirlande() {
-  const z = $("#guirlande"), w = z.clientWidth; if (!w || z._w === w) return; z._w = w; const pas = w < 560 ? 27 : 36, n = Math.min(50, Math.floor((w - 6) / pas)), rangs = Math.ceil(100 / n), hr = w < 560 ? 36 : 46, fils = []; let html = ""; const P = [];
-  for (let r = 0; r < rangs; r++) { const m = Math.min(n, 100 - r * n), creux = Math.max(1, Math.round(n / 9)), y = (x) => { const u = (x / n) * creux; return 8 + r * hr + Math.sin((u % 1) * Math.PI) * (w < 560 ? 9 : 13); }; let d = `M${-8} ${y(0)}`; const X = (i) => ((i + 0.5) * w) / n; for (let i = 0; i <= m * 4; i++) d += `L${((i / 4) * w / n).toFixed(1)} ${y(i / 4).toFixed(1)}`; fils.push(d); for (let i = 0; i < m; i++) P.push([X(i), y(i + 0.5)]); }
-  TERMES.forEach((t, i) => { html += `<a href="#${t.id}" tabindex="-1" title="${ech(t.mot)}" data-id="${t.id}" style="left:${P[i][0].toFixed(1)}px;top:${P[i][1].toFixed(1)}px;--c:${COULEURS[t.famille]}" class="${allumees.has(t.id) ? "allumee" : ""}"></a>`; });
-  z.style.height = rangs * hr + 22 + "px"; z.innerHTML = `<svg><path d="${fils.join("")}" fill="none" stroke="#062a1d" stroke-width="2.4"/></svg>` + html; ampoules.clear(); for (const a of $$("a", z)) ampoules.set(a.dataset.id, a);
+function lancer() {
+  const coup = COUPS[J.mot.id]; J.sans = coup ? coup[0] * 1000 : 1200; J.imp = J.sans + VOL; J.fin = J.imp + (coup ? coup[1] * 1000 : debout.matches ? 1200 : 1500);
+  J.t0 = 0; J.mode = "sans"; J.k = 0; J.parti = J.touche = J.pose = false; J.glisse = 0; J.lettres = -1; J.entree = false; relacher(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); suivre();
+  if (calme) { J.p = 0.5; return poser(); } if (!J.anime) { J.anime = true; J.jetonAnime = J.jeton; requestAnimationFrame(tic); }
 }
-
-function filtrer() {
-  const q = plat($("#q").value.trim()), mots = q.split(/\s+/).filter(Boolean); let n = 0;
-  for (const t of TERMES) { const c = cartes.get(t.id), ok = (famille === "tout" || (famille === "video" ? t.video : t.famille === famille)) && mots.every((m) => t.index.includes(m)); c.el.hidden = !ok; if (ok) n++; }
-  for (const s of $$(".famille")) s.hidden = !$$(".carte", s).some((c) => !c.hidden);
-  $("#bilan").textContent = q || famille !== "tout" ? (n ? `${n} mot${n > 1 ? "s" : ""} trouvé${n > 1 ? "s" : ""}` : "") : ""; let v = $("#vide"); if (!n) { v ??= Object.assign(document.createElement("div"), { id: "vide", className: "vide" }); v.innerHTML = `<p>Aucun mot pour « ${ech($("#q").value)} ». Essaie avec ce que tu vois : « flou », « bord », « vite ».</p><button class="bouton or" type="button">Tout afficher</button>`; $("button", v).onclick = () => { $("#q").value = ""; choisir("tout"); }; $("#grille").append(v); } else v?.remove();
-}
-const choisir = (f) => { famille = f; for (const b of $$("#familles button")) { const oui = b.dataset.f === f; b.setAttribute("aria-pressed", String(oui)); if (oui) b.scrollIntoView({ block: "nearest", inline: "center" }); } filtrer(); };
-
-const viser = () => { const id = decodeURIComponent(location.hash.slice(1)), c = cartes.get(id); $$(".carte.visee").forEach((x) => x.classList.remove("visee")); if (!c) return; if (c.el.hidden) { $("#q").value = ""; choisir("tout"); } c.el.classList.add("visee"); requestAnimationFrame(() => c.el.scrollIntoView({ block: "start", behavior: "instant" })); };
-
-async function brancher(presentes) {
-  const { moteur } = await kit();
-  for (const t of TERMES) {
-    const { el } = cartes.get(t.id), z = $(".scene", el), canvas = $("canvas", z), curseur = $(".glisse", el), auto = $(".auto", el), leg = $(".legende", el), et = $(".etat", el); let cote = null;
-    const dire = (a) => { const c = a >= 0.5; if (c === cote) return; cote = c; z.classList.toggle("avec", c); et.textContent = c ? "Avec" : "Sans"; leg.innerHTML = `<b>${c ? "Avec" : "Sans"} :</b> ${ech(c ? t.avec : t.sans)}`; };
-    const absente = (texte) => { z.classList.remove("charge"); $(".attente span", z).textContent = texte; $(".reglage", el).hidden = true; };
-    if (!presentes.has(t.id)) { absente("La démo arrive bientôt"); vuA.observe(el); continue; }
-    const v = moteur.ajouter(canvas, t.id, { surA: (a) => { curseur.value = a; dire(a); }, surEtat: (e) => { if (e === "prete") { z.classList.remove("charge"); $(".attente", z)?.remove(); et.hidden = false; dire(v.a); curseur.value = v.a; } else if (e === "absente" || e === "erreur") absente("La démo arrive bientôt"); } });
-    const regler = (a) => { v.regler(a); auto.setAttribute("aria-pressed", "false"); allumer(t.id); };
-    auDoigt(curseur, regler, () => v.a);
-    $(".b0", el).onclick = () => { regler(0); curseur.value = 0; }; $(".b1", el).onclick = () => { regler(1); curseur.value = 1; };
-    auto.onclick = () => { if (v.auto) { v.auto = false; auto.setAttribute("aria-pressed", "false"); } else { v.relancer(); auto.setAttribute("aria-pressed", "true"); } };
-    canvas.onclick = () => { if (v.etat !== "prete") return; const a = v.a >= 0.5 ? 0 : 1; regler(a); curseur.value = a; }; // toucher l'image : sans <-> avec
-    canvas._v = v; proche.observe(canvas); vu.observe(canvas); vuA.observe(el);
+function tic(now) {
+  if (!J.ouverte) { J.anime = false; return; } const m = J.mot;
+  if (!J.t0) { // on attend la première image, puis tout part ensemble
+    if (J.fixe) { J.anime = false; toucher(); return poser(); } if (clip.readyState < 3) { salle.classList.add("charge"); return requestAnimationFrame(tic); } salle.classList.remove("charge"); if (clip.currentTime > 0.6) clip.currentTime = 0; if (clip.paused) clip.play().catch(() => {}); J.t0 = now; salle.classList.add("ecrit");
   }
+  const t = now - J.t0;
+  if (!J.pose) {
+    if (!J.parti) { const txt = m.tape ?? "+ " + m.mot.toLowerCase(), n = Math.floor(borne((t - 140) / 640) * txt.length); if (n !== J.lettres) { J.lettres = n; tapee.textContent = txt.slice(0, n); } if (t > J.sans - 240 && !J.entree) { J.entree = true; salle.classList.add("entree"); } }
+    if (t >= J.sans && !J.parti) { J.parti = true; const b = $("#tape").getBoundingClientRect(); J.de = [b.left + Math.min(b.width * 0.5, 150), b.top + b.height * 0.62]; eclats.style.visibility = "inherit"; salle.classList.remove("ecrit", "entree"); }
+    if (J.parti && t < J.imp + 360) { viderEclats(); gx.setTransform(J.e, 0, 0, J.e, 0, 0); if (t < J.imp) vol((t - J.sans) / VOL); else eclat(borne((t - J.imp) / 340)); } else if (eclats.style.visibility === "inherit" && t >= J.imp + 360) eclats.style.visibility = "hidden";
+    if (t >= J.imp) {
+      if (!J.touche) { toucher(); if (COUPS[m.id] && !J.fixe) clip.currentTime = 0; } J.k = borne((t - J.imp) / OUV); J.mode = J.k < 1 ? "bulle" : "avec"; J.p = 0;
+      const a = borne(1 - (t - J.imp) / 320), f = a * a * 11 * J.S; secousse.style.transform = a > 0 ? `translate(${(Math.sin(t * 0.09) * f).toFixed(1)}px,${(Math.cos(t * 0.117) * f).toFixed(1)}px)` : "";
+    }
+    if (t >= J.fin) poser(t);
+  } else if (J.glisse) { const u = (t - J.glisse) / 900; if (u >= 0) regler(0.5 * (u < 1 ? 1 - (1 - borne(u)) ** 3 : 1)); if (u >= 1) { J.glisse = 0; dosage.value = 50; } }
+  if (J.neuve || J.mode === "bulle" || J.glisse) { J.neuve = false; dessiner(); }
+  if (J.pose && !J.glisse) { J.anime = false; return; } requestAnimationFrame(tic);
 }
-const proche = new IntersectionObserver((E) => kit().then(({ moteur }) => E.forEach((e) => moteur.approcher(e.target._v, e.isIntersecting))), { rootMargin: "500px 0px" });
-const vu = new IntersectionObserver((E) => kit().then(({ moteur }) => E.forEach((e) => moteur.montrer(e.target._v, e.isIntersecting))), { threshold: 0.12 });
-// une ampoule s'allume quand on a vraiment regardé la carte (1,2 s à l'écran)
-const minuteurs = new Map(), vuA = new IntersectionObserver((E) => { for (const e of E) { const id = e.target.id; if (e.intersectionRatio >= 0.55) minuteurs.get(id) ?? minuteurs.set(id, setTimeout(() => { minuteurs.delete(id); allumer(id); }, 1200)); else { clearTimeout(minuteurs.get(id)); minuteurs.delete(id); } } }, { threshold: [0, 0.55] });
+/** la vignette et le mot derrière la porte */
+function garnir(m) { const c = caseDe(m.id), d = $(".dedans-case", c); if (d.firstChild) return; c.setAttribute("aria-label", `${typo(m.mot)}, case ${m.n}`); d.innerHTML = `<img src="clips/${m.id}-p.webp" alt="" decoding="async">${nomDe(m)}`; }
+/** le mot a touché l'image : il est gagné */
+function toucher() {
+  J.touche = true; J.mode = J.fixe ? "avec" : "bulle"; salle.classList.remove("avant"); salle.classList.add("claque"); const m = J.mot, neuf = m.n < 25 && !vus.has(m.id); if (!neuf) return;
+  vus.add(m.id); retenir(); setTimeout(() => compter(true), 120); setTimeout(() => garnir(m), 900);
+}
+/** fin du spectacle : le plan se range, la fiche arrive, la réglette glisse jusqu'au milieu */
+function poser(t = 0) {
+  J.pose = true; if (!J.touche) toucher(); J.mode = "avec"; secousse.style.transform = ""; eclats.style.visibility = "hidden"; salle.classList.remove("ecrit", "entree", "charge"); spectacle(false); regle.style.display = J.fixe ? "none" : ""; figer(2600); if (calme || J.fixe) regler(J.fixe ? 0 : 0.5); else { J.p = 0; J.glisse = t + 420; placerRegle(); if (!J.anime) { J.anime = true; requestAnimationFrame(tic); } }
+  precharger(TOUS[J.mot.n % 25]);
+}
+for (const [id, d] of [["avant", 23], ["apres", 0]]) $("#" + id).onclick = () => voisine(TOUS[(J.mot.n + d) % 25]);
+$("#rejouer").onclick = () => { if (J.fixe) charger(J.mot); else { clip.currentTime = 0; clip.play().catch(() => {}); } lancer(); }; // après un refus, ce toucher débloque la vidéo
 
-(async () => {
-  const lire = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); }), [lex, dem] = await Promise.all([lire("data/lexique.json"), lire("data/demos.json").catch(() => ({ demos: [] }))]); TERMES = lex.termes; const noms = Object.fromEntries(lex.familles.map((f) => [f.id, f.nom]));
-  for (const t of TERMES) t.index = plat([t.mot, t.en, t.def, t.cles, t.sans, t.avec, noms[t.famille]].join(" "));
-  $("#grille").innerHTML = lex.familles.map((f) => `<section class="famille" id="famille-${f.id}" style="--c:${COULEURS[f.id]}" aria-labelledby="f-${f.id}"><header><h3 id="f-${f.id}">${ech(f.nom)}</h3><p>${ech(f.phrase)}</p></header><div class="cartes">${TERMES.filter((t) => t.famille === f.id).map(carteHTML).join("")}</div></section>`).join("");
-  for (const t of TERMES) { const el = document.getElementById(t.id); cartes.set(t.id, { t, el }); $(".dire .copier", el).onclick = (e) => copier(t.dire, e.currentTarget); $(".partage", el).onclick = (e) => copier(new URL("#" + t.id, location.href.split("#")[0]).href, e.currentTarget, "Lien copié"); }
-  const chips = [["tout", "Tout", "#fde68a"], ["video", "Dans la vidéo", "#d63a43"], ...lex.familles.map((f) => [f.id, f.court, COULEURS[f.id]])]; $("#familles").innerHTML = chips.map(([id, nom, c]) => `<button type="button" data-f="${id}" style="--c:${c}" aria-pressed="${id === "tout"}">${ech(nom)}</button>`).join("");
-  $("#familles").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; choisir(b.dataset.f); const y = $("#outils").offsetTop - 60; if (scrollY > y) scrollTo({ top: y, behavior: "instant" }); };
-  let att; $("#q").oninput = () => { clearTimeout(att); att = setTimeout(filtrer, 60); }; addEventListener("keydown", (e) => { if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $("#q").focus(); } });
-  guirlande(); new ResizeObserver(guirlande).observe($("#guirlande")); allumees.forEach((id) => cartes.has(id) && allumer(id)); $("#allumees").textContent = [...allumees].filter((x) => cartes.has(x)).length;
-  addEventListener("hashchange", viser); viser(); await brancher(new Set(dem.demos)); window.__page = { TERMES, cartes, O, kit };
-})().catch((e) => { console.error(e); $("#bilan").textContent = "Le lexique n'a pas pu se charger. Recharge la page."; });
+/* ---------------------------------------------------------------- la fiche */
+const DIRE_SKILL = "Installe le skill creation-3d du dépôt https://github.com/Alex-sia99/noel-3d dans .claude/skills, puis rends-moi son film d'exemple.";
+const bloc = (titre, texte) => `<section class="prompt"><h3>${titre}</h3><button type="button" class="touche petite" data-copie="${texte.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">Copier</button><p>${ech(texte)}</p></section>`;
+function remplir(m) {
+  $("#mot").textContent = "+ " + typo(m.mot); $("#effet").textContent = typo(m.effet); toile.setAttribute("aria-label", `${m.mot} : le même plan, sans à gauche de la réglette, avec à droite.`);
+  $("#corps").innerHTML = m.n < 25 ? `${bloc("À dire à l'IA", m.dire)}<section class="reglages"><h3>Réglages de départ</h3><ul>${m.reglages.map((r) => { const i = r.indexOf(" : "); return `<li>${i > 0 ? `<em>${ech(r.slice(0, i))}</em> ${ech(r.slice(i + 3))}` : ech(r)}</li>`; }).join("")}</ul></section>`
+    : `<div class="don"><a class="touche" href="telecharger/creation-3d.zip" download>Télécharger le skill</a><p class="plaque">${typo("14 fiches, le kit 3D, un projet qui tourne, un portrait Blender")}</p><a class="touche creuse" href="https://github.com/Alex-sia99/noel-3d" rel="noopener">Le voir sur GitHub</a></div><section class="reglages"><h3>Installer</h3><ul><li>Dézippe-le dans <code>.claude/skills/</code></li><li>Ou colle cette phrase dans Claude Code :</li></ul></section>${bloc("Prompt", DIRE_SKILL)}<p class="marque">Système IA</p>`;
+  $("#corps").scrollTop = 0; for (const [id, d] of [["avant", 23], ["apres", 0]]) { const v = TOUS[(m.n + d) % 25], b = $("#" + id), [p, mo] = allure.get(v.n); b.className = `case mini ${p}`; b.innerHTML = porte(v.n, mo); b.setAttribute("aria-label", v.n < 25 ? `Case ${v.n}` : "Case 25, le skill"); }
+  const [sans, avec] = m.cotes ?? ["Sans", "Avec"]; $(".cote.sans").textContent = sans; $(".cote.avec").textContent = avec;
+}
+$("#corps").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-copie]"); if (!b) return; let ok = true; try { await navigator.clipboard.writeText(b.dataset.copie); } catch { const t = document.createElement("textarea"); t.value = b.dataset.copie; t.style.cssText = "position:fixed;opacity:0"; salle.append(t); t.select(); ok = document.execCommand("copy"); t.remove(); }
+  b.textContent = ok ? "Copié" : "À la main"; b.classList.toggle("fait", ok); clearTimeout(b._m); b._m = setTimeout(() => { b.textContent = "Copier"; b.classList.remove("fait"); }, 1700);
+});
+
+/* ---------------------------------------------------------------- ouvrir, changer, fermer */
+const chemin = (c) => { const r = c.getBoundingClientRect(); return `translate(${r.left}px,${r.top}px) scale(${r.width / innerWidth},${r.height / innerHeight})`; };
+async function ouvrir(m, { vite = false } = {}) {
+  const j = ++J.jeton, c = caseDe(m.ancre ?? m.id), doux = !calme && !vite; J.mot = m; charger(m); racine.classList.add("dedans"); if (doux) c.classList.add("pousse");
+  await dormir(doux ? 60 : 0); if (j !== J.jeton) return; remplir(m); habiller(); if (doux) { await dormir(170); if (j !== J.jeton) return; } // un petit travail à la fois : la porte pivote sans accroc
+  const d = chemin(c); plan.style.transition = "none"; montrer(true); if (vite) { J.mode = "avec"; J.p = 0; J.t0 = performance.now(); J.touche = false; suivre(); poser(0); } else lancer(); salle.focus({ preventScroll: true });
+  requestAnimationFrame(() => { plan.style.transition = ""; }); if (calme) return; eclairer([{ opacity: 0.95 }, { opacity: 0.8, offset: 0.35 }, { opacity: 0 }], 620); salle.animate([{ transform: d, opacity: 0.4 }, { opacity: 1, offset: 0.3 }, { transform: "none", opacity: 1 }], { duration: 400, easing: "cubic-bezier(.3,.8,.2,1)" });
+}
+async function voisine(m) {
+  if (!J.ouverte) return; const j = ++J.jeton, avant = J.mot, c = caseDe(avant.ancre ?? avant.id); c.classList.remove("pousse"); if (vus.has(avant.id)) { garnir(avant); c.classList.add("vue"); }
+  history.replaceState({ case: 1 }, "", "#" + (m.ancre ?? m.id)); J.mot = m; charger(m); eclairer([{ opacity: 0.9 }, { opacity: 0 }], 420); lancer(); await dormir(30); if (j === J.jeton) { remplir(m); await dormir(0); if (j === J.jeton) habiller(); }
+}
+async function ranger() {
+  if (!J.ouverte && !racine.classList.contains("dedans")) return; const j = ++J.jeton, m = J.mot, c = caseDe(m.ancre ?? m.id); for (const x of document.querySelectorAll(".pousse")) x.classList.remove("pousse"); if (vus.has(m.id)) { garnir(m); c.classList.add("vue"); } racine.classList.remove("dedans"); c.scrollIntoView({ block: "nearest" });
+  if (!calme && J.ouverte) await salle.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: chemin(c), opacity: 0 }], { duration: 300, easing: "cubic-bezier(.5,0,.6,1)", fill: "none" }).finished.catch(() => {});
+  if (j !== J.jeton) return; montrer(false); eclats.style.visibility = "hidden"; decharger(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); c.focus({ preventScroll: true });
+}
+const pousser = (m, o) => { if (racine.classList.contains("dedans")) return; history.pushState({ case: 1 }, "", "#" + (m.ancre ?? m.id)); ouvrir(m, o); };
+const fermer = () => { if (history.state?.case) history.back(); else { history.replaceState(null, "", location.pathname + location.search); ranger(); } };
+addEventListener("popstate", () => { const m = par.get(decodeURIComponent(location.hash.slice(1))); if (m) { if (racine.classList.contains("dedans")) { if (m !== J.mot) voisine(m); } else ouvrir(m); } else ranger(); });
+$("#cases").addEventListener("click", (e) => { const b = e.target.closest(".case"); if (b) pousser(par.get(b.dataset.ancre)); });
+$("#vers-skill").onclick = (e) => { e.preventDefault(); pousser(FINAL, { vite: true }); }; $("#fermer").onclick = fermer;
+
+/* le doigt, la souris, le clavier */
+let prise = null;
+secousse.addEventListener("pointerdown", (e) => { if (e.button) return; prise = { x: e.clientX, y: e.clientY, sens: "" }; });
+secousse.addEventListener("pointermove", (e) => {
+  if (!prise) return; const dx = e.clientX - prise.x, dy = e.clientY - prise.y; if (!prise.sens && Math.hypot(dx, dy) > 7) { prise.sens = Math.abs(dx) > Math.abs(dy) ? "h" : "v"; if (prise.sens === "h" && J.pose) secousse.setPointerCapture(e.pointerId); }
+  if (prise.sens === "h" && J.pose && !J.fixe) { const r = secousse.getBoundingClientRect(); regler((e.clientX - r.left) / r.width, true); }
+});
+secousse.addEventListener("pointerup", (e) => { const p = prise; prise = null; if (!p || p.sens) return; if (!J.pose) { if (J.t0) { if (!J.touche) toucher(); poser(performance.now() - J.t0); } } else if (!J.fixe) { const r = secousse.getBoundingClientRect(); regler((e.clientX - r.left) / r.width, true); } });
+secousse.addEventListener("pointercancel", () => { prise = null; }); dosage.oninput = () => regler(dosage.value / 100, true);
+let doigt = null; // vers le haut : fermer ; sur le côté, hors de l'image : la case voisine
+salle.addEventListener("touchstart", (e) => { doigt = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, image: secousse.contains(e.target), corps: $("#corps").contains(e.target) } : null; }, { passive: true });
+salle.addEventListener("touchend", (e) => {
+  if (!doigt) return; const d = doigt, dx = e.changedTouches[0].clientX - d.x, dy = e.changedTouches[0].clientY - d.y, k = $("#corps"); doigt = null; const bout = k.scrollHeight <= k.clientHeight + 2;
+  if (dy < -70 && -dy > Math.abs(dx) * 1.5 && (!d.corps || bout)) fermer(); else if (!d.image && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.7) $(dx < 0 ? "#apres" : "#avant").click();
+}, { passive: true });
+addEventListener("keydown", (e) => { if (!J.ouverte || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === "Escape") { e.preventDefault(); fermer(); } else if (e.key === "Tab") { const l = [$("#fermer"), ...salle.querySelectorAll("button, a, input")], i = l.indexOf(document.activeElement); e.preventDefault(); l[i < 0 ? 0 : (i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } else if (document.activeElement !== dosage && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); $(e.key === "ArrowRight" ? "#apres" : "#avant").click(); } });
+addEventListener("resize", () => { if (!J.ouverte) return; plan.style.transition = "none"; mesurer(); habiller(); plan.style.transform = J.pose ? "none" : J.large; void plan.offsetWidth; plan.style.transition = ""; placerRegle(); dessiner(); });
+document.addEventListener("visibilitychange", () => { if (!J.ouverte) return; if (document.hidden) clip.pause(); else clip.play().catch(() => {}); });
+
+/* lien direct vers une case : le bouton retour du navigateur mène au calendrier */
+const direct = par.get(decodeURIComponent(location.hash.slice(1))); if (direct) { history.replaceState(null, "", location.pathname + location.search); history.pushState({ case: 1 }, "", "#" + (direct.ancre ?? direct.id)); ouvrir(direct, { vite: direct === FINAL }); }
+/* au repos : polices, mise en page et traits déjà chauds avant la première case */
+const repos = (f) => (window.requestIdleCallback ?? ((g) => setTimeout(g, 200)))(f, { timeout: 2500 });
+if (racine.classList.contains("offert")) addEventListener("load", () => setTimeout(amorcer, 900), { once: true }); if (document.readyState === "complete" && racine.classList.contains("offert")) setTimeout(amorcer, 900);
+repos(() => { if (J.mot) return; J.mot = mots[0]; remplir(J.mot); repos(() => { habiller(); repos(() => { if (!J.ouverte) { J.de = [0, 0]; vol(0.5); eclat(0.3); viderEclats(); } }); }); });
+performance.mark("pret"); window.__page = { J, vus, precharger, suivant };

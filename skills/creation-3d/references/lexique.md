@@ -1,8 +1,8 @@
-# Le lexique : 100 mots pour demander, 100 mots pour comprendre
+# Le lexique : 24 mots qui changent l'image, et 89 de réserve
 
-Deux usages. La personne décrit un défaut avec ses mots : chercher la ligne la plus proche dans le premier tableau, appliquer les mots dans l'ordre, un par un, en regardant l'image à chaque fois. La personne emploie un mot du métier : la définition et l'effet attendu sont dans les tableaux suivants.
+Trois usages. Pour monter une image d'un cran : piocher dans les 24 mots, un par un, avec leurs réglages de départ, en regardant l'image à chaque fois. La personne décrit un défaut avec ses mots : chercher la ligne la plus proche dans le premier tableau, appliquer les mots dans l'ordre, un par un, en regardant l'image à chaque fois. La personne emploie un mot du métier : la définition et l'effet attendu sont dans les tableaux suivants.
 
-Les mêmes mots en images animées : https://alex-sia99.github.io/noel-3d/
+Les 24 mots en images, sans puis avec : https://alex-sia99.github.io/noel-3d/
 
 ## « C'est plat », « il flotte » : du ressenti au mot
 
@@ -22,21 +22,51 @@ Les mêmes mots en images animées : https://alex-sia99.github.io/noel-3d/
 | Je veux un style dessin animé | toon shading, contour, animer par deux, smear |
 | Je veux que ça fasse cinéma | caméra de cinéma, profondeur de champ, clair-obscur, étalonnage, vignette |
 
-## Idée, style et prompt
+## Les 24 : Monde
 
-Ce qui se décide avant la première image.
-
-| Mot | Ce que c'est | Avant → après | Phrase à dire |
+| Mot | Ce que l'image gagne | Consigne | Réglages de départ |
 |---|---|---|---|
-| **Prompt** | La demande que tu écris à l'IA : plus elle est précise, moins l'IA devine à ta place. | trois mots, l'IA devine → qui, où, quand, lumière, cadre | Fais une scène 3D : un bonhomme en pull rouge ouvre un cadeau, de nuit, sous la neige, caméra proche, lumière chaude venue du paquet. |
-| **Image de référence** (Reference image) | Une image que tu donnes à l'IA pour montrer ce que tu veux au lieu de le décrire. | l'IA invente au hasard → le résultat suit le modèle | Voici mon image de référence : reprends sa palette, sa lumière et ses proportions, mais avec mon personnage. |
-| **Planche d'ambiance** (Moodboard) | Un collage de quelques images qui fixe l'humeur, les couleurs et la matière avant de créer. | des idées éparpillées → une seule humeur, des couleurs communes | Avant de coder, propose-moi une planche d'ambiance : cinq couleurs, trois matières, une lumière, et explique ce qui les relie. |
-| **Direction artistique** (Art direction) | Le choix d'un style unique, tenu partout : formes, couleurs, matières et lumière vont ensemble. | chaque objet a son style → tout vient du même monde | Garde la même direction artistique partout : formes rondes, trois couleurs, matières mates, lumière chaude à gauche. |
-| **Storyboard** | La suite des plans dessinée en petites cases avant de produire quoi que ce soit. | on tourne sans savoir où on va → chaque plan est décidé avant | Fais-moi d'abord un storyboard en six cases : pour chacune, le cadrage, l'action et la durée. Ne code rien avant mon accord. |
-| **Fiche personnage** (Character sheet) | La planche qui montre un personnage de face, de profil et de dos pour qu'il reste le même partout. | il change à chaque image → le même, sous tous les angles | Fais la fiche de mon personnage : face, trois quarts, profil, dos, couleurs exactes et accessoires, puis garde-la pour tous les plans. |
-| **Prompt négatif** (Negative prompt) | La liste de ce que tu ne veux pas voir, écrite en plus de ta demande. | des intrus dans l'image → ce qui gêne est écarté | À éviter : texte à l'écran, mains déformées, objets qui flottent, couleurs fluo, flou en arrière-plan. |
-| **Itération** (Iteration) | Améliorer par petites versions : tu regardes, tu corriges une chose, tu recommences. | la première version, telle quelle → la cinquième, corrigée pas à pas | Rends une image, dis-moi les trois plus gros défauts que tu vois, corrige seulement le premier, puis montre-moi la nouvelle version. |
-| **Une histoire** (Story) | Quelqu'un veut quelque chose, un obstacle l'en empêche, et à la fin quelque chose a changé. | il est là, il ne se passe rien → il veut, il lutte, il change | Raconte une histoire en trois temps : ce que mon personnage veut, ce qui l'en empêche, ce qui a changé à la fin. |
+| **Rig** | Le corps se plie là où il doit. Il a du poids. | Donne-lui un rig complet : bassin, colonne, cou, épaules, coudes, poignets, hanches, genoux, chevilles. Cycle de marche en 24 images, bassin qui descend à chaque appui, pied verrouillé au sol tant qu'il porte. | Cycle de marche : 24 images ; Bassin : 3 à 4 cm de haut en bas ; Pied d'appui : 0 glissement |
+| **Toon shading** | Un style assumé, tenu d'un bout à l'autre. | Rendu toon : trois tons par couleur, bord d'ombre net, contour noir en coque inversée, plus épais sur la silhouette que sur les détails. Ombres teintées, jamais grises. | Rampe : 3 tons, filtre Nearest ; Contour : 0,3 à 0,5 % de la hauteur de l'image ; Ombre : teinte décalée de 15 à 20° vers le bleu |
+| **Textures** | Le mur devient du crépi, le toit devient des tuiles. | Textures procédurales à la bonne échelle : tuiles de 25 cm, crépi à grain fin, bois veiné dans le sens de la planche. Couleur, relief et rugosité varient ensemble. Usure sur les arêtes et en bas des murs. | Échelle : en centimètres réels ; Rugosité : 0,6 à 0,9 dehors ; Variation de teinte : ± 6 % par tuile |
+| **Ombres de contact** | Plus rien ne flotte. | Occlusion ambiante fine et ombres de contact sous les pieds, les roues et le mobilier : très sombres au point de contact, estompées en quelques centimètres, teintées de la couleur du sol. | Rayon : 0,2 à 0,5 m ; Force : 0,6 à 1 ; Sous un pied qui se lève : elle s'efface avec la hauteur |
+| **Herbe et vent** | Le décor respire, même quand personne ne bouge. | Herbe instanciée le long des trottoirs, vent en rafales qui traverse la rue en vagues, feuillages qui répondent avec un léger retard. Pointe plus claire que la base. | Brins : 20 000 à 80 000, instanciés ; Vague : 6 à 10 m, 3 à 5 m/s ; Décalage par brin : aléatoire, jamais synchrone |
+
+## Les 24 : Lumière
+
+| Mot | Ce que l'image gagne | Consigne | Réglages de départ |
+|---|---|---|---|
+| **Heure dorée** | La même rue, mais on a envie d'y être. | Heure dorée : soleil à 8° au-dessus de l'horizon, de trois quarts arrière, lumière chaude, ombres longues et bleutées, ciel en dégradé de l'orange au violet. | Soleil : 5 à 12° de hauteur ; Soleil 3 200 K, ciel 8 000 K ; Clé trois à quatre fois plus forte que l'ambiance |
+| **Rayons volumétriques** | L'air a une épaisseur. | Brume légère et rayons volumétriques qui passent entre le personnage et les toits. La source est derrière le sujet, partiellement cachée. Le premier plan reste contrasté. | Densité : 0,005 à 0,015 par mètre ; Couleur de la brume : celle de l'horizon ; Source cachée à moitié |
+| **Rim light** | La silhouette se découpe, on ne voit plus qu'elle. | Rim light chaude placée derrière le sujet, à l'opposé de la caméra : un liseré fin sur les épaules et la tête, rien sur la face. Fond plus sombre que le liseré. | Angle : 135 à 170° de la caméra ; Force : 1,5 à 3 fois la clé ; Largeur du liseré : 2 à 4 % du corps |
+| **Bloom** | Les lampes éblouissent, l'œil du robot brûle. | Bloom sur les sources seulement : lampadaires, vitrines, œil du robot. Seuil haut pour que la peau, le ciel et les murs clairs ne bavent pas. | Seuil : 0,9 à 1 ; Intensité : 0,2 à 0,4 ; Émission des sources : 2 à 6 |
+| **Clair-obscur** | Le noir raconte, la lampe désigne. | Clair-obscur : une seule source en douche sur le personnage, aucune lumière de remplissage, le décor réduit à quelques arêtes et deux fenêtres allumées. | Contraste clé / remplissage : 8 pour 1 et plus ; 70 % de l'image sous 15 % de luminosité ; Une source, un sujet |
+| **Sol mouillé** | La nuit gagne une deuxième image, à l'envers. | Route mouillée après la pluie : flaques irrégulières, reflets des vitrines et des lampadaires étirés à la verticale, bitume sec par plaques entre les flaques. | Rugosité : 0,05 en flaque, 0,35 sur le mouillé ; Couleur du sol : 40 % plus sombre ; Reflet plus fort en angle rasant |
+| **Étalonnage** | Du rendu brut à l'image de film. | Étalonnage cinéma : ombres vers le bleu-vert, hautes lumières vers l'ambre, noirs légèrement relevés, saturation resserrée autour de deux teintes, vignette discrète. | Ombres : teinte 190 à 210° ; Lumières : teinte 35 à 45° ; Vignette : 0,2 à 0,3 |
+
+## Les 24 : Mise en scène
+
+| Mot | Ce que l'image gagne | Consigne | Réglages de départ |
+|---|---|---|---|
+| **Contre-plongée** | Le même robot, dix fois plus menaçant. | Contre-plongée : caméra à 20 cm du sol, grand-angle, le robot coupe le haut du cadre, le héros minuscule au premier plan pour l'échelle, lignes de la rue qui fuient vers lui. | Caméra : 0,1 à 0,4 m du sol ; Focale : 18 à 24 mm ; Un repère de taille connue dans le cadre |
+| **Avant-plan** | On n'est plus devant la scène, on est dedans. | Place un avant-plan flou et sombre sur un tiers du cadre : feuillage, épaule, encadrement de vitrine. Le sujet reste net dans l'ouverture, et l'avant-plan défile plus vite que lui. | À 0,3 à 1 m de la caméra ; 20 à 35 % du cadre ; Deux à trois fois plus sombre que le sujet |
+| **Profondeur de champ** | L'œil va exactement où tu veux. | Profondeur de champ courte : point sur les yeux, arrière-plan en ronds de lumière, avant-plan fondu. Bascule de point vers le robot quand il bouge. | Focale : 50 à 85 mm ; Ouverture : f/1,8 à f/2,8 ; Bascule de point : 12 à 18 images |
+| **Travelling** | La caméra se bat avec lui. | Travelling circulaire autour du coup : départ lent, accélération sur l'action, arrivée amortie. Des poteaux et des passants défilent au premier plan pour la vitesse. | Arc : 60 à 120° ; Entrée et sortie amorties, jamais linéaires ; Sujet tenu au même tiers |
+| **Dolly zoom** | Le monde bascule derrière lui. | Dolly zoom sur la découverte du robot : la caméra recule pendant que la focale s'allonge, le personnage garde exactement la même taille et la rue se referme derrière lui. | Distance × tan(champ ÷ 2) = constante ; Champ : de 70° à 25° ; Durée : 1,2 à 2 s |
+| **Ralenti** | On a le temps de voir le coup arriver. | Rampe de vitesse : temps réel pendant l'élan, 20 % de la vitesse sur le dernier mètre avant le contact, retour d'un coup à 100 % juste après. | Vitesse basse : 15 à 25 % ; Entrée : 4 à 6 images, sortie : 1 à 2 ; Calculer les images, ne pas les dupliquer |
+
+## Les 24 : Impact
+
+| Mot | Ce que l'image gagne | Consigne | Réglages de départ |
+|---|---|---|---|
+| **Anticipation** | Le coup se sent avant de partir. | Anticipation avant la frappe : le bassin recule, l'épaule tourne, le poing s'arme derrière l'oreille, une pause très courte, puis le coup part en trois images. | Armer : 8 à 12 images ; Tenir : 2 à 4 images ; Frapper : 2 à 3 images |
+| **Hit stop** | Trois images figées, et le coup pèse une tonne. | Hit stop : fige tout pendant trois images au contact, seul le héros tremble d'un ou deux pixels, puis la cible part d'un coup avec un dépassement. | Coup moyen : 2 à 3 images ; Gros coup : 4 à 6 images ; La poussière et la caméra attendent aussi |
+| **Impact frame** | On ne la voit pas, on la prend. | Impact frame sur LE plus gros coup : deux images en noir et blanc inversé, silhouettes pleines, traits qui partent du point de contact, puis retour direct à la couleur. | Durée : 2 à 3 images ; Une ou deux par film, pas plus ; Centre : le point de contact, pas l'écran |
+| **Camera shake** | Le sol tremble, toi aussi. | Camera shake au moment où le pied touche le sol : fort sur les deux premières images, amorti en un tiers de seconde, translation et légère rotation, bruit continu et non aléatoire image par image. | Amplitude : 1,5 à 3 % du cadre ; Rotation : 0,5 à 1,5° ; Amorti : 8 à 12 images |
+| **Débris et onde de choc** | Le décor encaisse, donc on y croit. | Au contact : un anneau de poussière qui s'étend au sol, des morceaux de bitume de trois tailles qui partent du point d'impact, rebondissent une fois et restent là, des fissures qui durent jusqu'à la fin de la scène. | Morceaux : 5 gros, 20 moyens, 80 petits ; Anneau : 0 à 8 m en 12 images ; Gravité réelle : 9,8 m/s² |
+| **Aura et éclairs** | La puissance se voit avant de servir. | Montée d'énergie : flamme en couches autour du corps, plus dense à la base, éclairs brefs qui changent de forme toutes les deux images, cailloux qui se soulèvent, lumière qui éclaire vraiment le sol et le visage. | Éclair : 2 à 3 images de vie ; Deux à trois couches, de la claire à la saturée ; Lumière ponctuelle à la couleur de l'aura |
+
+# La réserve
 
 ## Forme et modélisation
 
@@ -59,7 +89,6 @@ Ce que la surface raconte quand la lumière la touche.
 
 | Mot | Ce que c'est | Avant → après | Phrase à dire |
 |---|---|---|---|
-| **Couleur et palette** (Color palette) | Un petit nombre de couleurs choisies pour aller ensemble, au lieu de tout laisser gris ou de tout mélanger. | du gris partout → une palette choisie | Utilise une palette de cinq couleurs : une dominante, deux d'appui, une d'accent et un neutre. Rien d'autre. |
 | **Matières** (Materials) | Ce qui dit de quoi un objet est fait : bois, tissu, pierre ou métal, même de loin. | tout en plastique → bois, laine, neige, métal | Donne une vraie matière à chaque chose : bois veiné, laine tricotée, neige qui scintille, métal brossé. |
 | **Rugosité** (Roughness) | Le réglage qui fait passer une surface de brillante comme un miroir à mate comme de la craie. | mat, reflet étalé → poli, reflet net | Rugosité à 0,2 pour la boule vernie, à 0,9 pour la laine : jamais la même valeur partout. |
 | **Métal** (Metalness) | Le réglage qui dit si la surface réfléchit comme du métal : son reflet prend alors sa propre couleur. | du plastique jaune → de l'or qui reflète le décor | Passe la cloche en métal : metalness 1, rugosité 0,3, couleur or, avec un décor à refléter. |
@@ -95,7 +124,6 @@ Le monde autour du personnage.
 
 | Mot | Ce que c'est | Avant → après | Phrase à dire |
 |---|---|---|---|
-| **Décor** (Environment) | Le lieu où se passe l'action : sans lui, le personnage flotte dans le vide. | un personnage dans le vide → un lieu où il vit | Construis un vrai décor : une place de village enneigée, avec un avant-plan, un lieu d'action et un fond. |
 | **Échelle** (Scale reference) | Mettre un objet de taille connue à côté d'un autre pour qu'on sente s'il est minuscule ou immense. | impossible de savoir la taille → il est gigantesque, ça se sent | Donne l'échelle : place un personnage minuscule au pied du sapin et filme d'en bas pour qu'il paraisse immense. |
 | **Herbe et vent** (Grass & wind) | Des milliers de brins qui se penchent ensemble par vagues : le décor se met à vivre. | un sol figé → des vagues de vent dans l'herbe | Ajoute de l'herbe instanciée et un vent en rafales qui passe en vagues, avec de petites différences entre les brins. |
 | **Dispersion** (Scattering) | Semer automatiquement cailloux, arbres ou touffes au hasard, avec des tailles et des angles variés. | trois objets bien rangés → un semis naturel et varié | Disperse cent cailloux et vingt sapins au hasard : tailles et rotations variées, rien sur le chemin. |

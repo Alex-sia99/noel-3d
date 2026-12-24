@@ -1,6 +1,0 @@
-#!/usr/bin/env node
-/** Une image sans / avec par démo, à l'instant de sa pose : node outils/planches.mjs <dossier> <id…> [--w 400] */
-import fs from "node:fs"; import path from "node:path"; import { servir, navigateur } from "./voir.mjs";
-let A = process.argv.slice(2), w = 400; const i = A.indexOf("--w"); if (i >= 0) { w = +A[i + 1]; A.splice(i, 2); } const [d, ...ids] = A, s = await servir(), b = await navigateur();
-for (const id of ids) { b.journal.length = 0; const m = fs.readFileSync(new URL(`../demos/${id}.js`, import.meta.url), "utf8").match(/pose:\s*([\d.]+)/), t = m ? m[1] : 1; await b.cdp("Emulation.setDeviceMetricsOverride", { width: w, height: Math.round(w * 1.5) + 4, deviceScaleFactor: 1, mobile: false }); await b.cdp("Page.navigate", { url: `http://127.0.0.1:${s.address().port}/demo.html?id=${id}&planche=1&w=${w}&a=0,1&t=${t}` }); await new Promise((r) => setTimeout(r, 120)); await b.attendre(`window.__pret && document.title === ${JSON.stringify(id)}`); const y = await b.js("document.querySelector('canvas').getBoundingClientRect().top + scrollY"); await b.photo(path.resolve(d, id + ".png"), { x: 0, y, width: w, height: Math.round(w * 1.5) + 4 }); if (b.journal.length) console.log(id, [...new Set(b.journal)].join(" / ")); }
-b.fin(); s.close(); setTimeout(() => process.exit(0), 400);

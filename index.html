@@ -3,168 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Un cadeau pour toi : 100 mots pour créer en 3D avec l'IA | Système IA</title>
-<meta name="description" content="Le cadeau de Noël de Système IA : 100 mots de la 3D et de l'image animée, chacun avec sa démo sans puis avec, la phrase à dire à l'IA, et un skill gratuit pour Claude Code.">
-<link rel="canonical" href="https://alex-sia99.github.io/noel-3d/">
-<meta name="theme-color" content="#0b3b2a">
+<title>Joyeux Noël : 24 mots pour la 3D | Système IA</title>
+<meta name="description" content="24 cases, 24 mots de 3D. Derrière chacune, le même plan sans puis avec. Et le skill creation-3d.">
+<meta name="theme-color" content="#0a0e24">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:site_name" content="Système IA">
-<meta property="og:title" content="Un cadeau pour toi : 100 mots pour créer en 3D avec l'IA">
-<meta property="og:description" content="Chaque mot a sa petite scène animée, sans puis avec, et la phrase à copier pour ton IA. Avec un skill gratuit pour Claude Code.">
+<meta property="og:title" content="Un cadeau de Système IA">
+<meta property="og:description" content="24 cases, 24 mots de 3D. Le même plan sans, puis avec.">
 <meta property="og:url" content="https://alex-sia99.github.io/noel-3d/">
 <meta property="og:image" content="https://alex-sia99.github.io/noel-3d/img/partage.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Un paquet cadeau ouvert dans la neige, un bonhomme en bonnet vert en sort et salue sous une arche de boules de Noël.">
+<meta property="og:image:alt" content="Une rue enneigée la nuit, un énorme paquet rouge et or devant la boulangerie. Titre : 24 mots pour la 3D.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icone.svg" type="image/svg+xml">
-<link rel="icon" href="img/icone-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="img/icone-48.png" sizes="48x48">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <script>
-// avant le premier affichage : paquet fermé à la première visite, ouvert si l'on revient ou si l'on arrive par le lien d'un mot
-(function (d) { var vu = false; try { vu = localStorage.getItem("noel3d.ouvert") === "1"; } catch (e) {} d.classList.add("js", vu || location.hash.length > 1 ? "ouvert" : "ferme"); })(document.documentElement);
+/* premier passage : l'affiche et le paquet ; retour ou lien direct vers une case : le calendrier */
+(function () { var d = document.documentElement, deja = location.hash.length > 1; try { deja = deja || !!(JSON.parse(localStorage.getItem("noel24") || "{}").ouvert); } catch (e) {}
+  d.className = deja ? "js offert" : "js ferme"; var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.fetchPriority = "high"; l.href = "clips/" + (deja ? "rue-noel" : "ouverture") + (matchMedia("(max-aspect-ratio: 1/1)").matches ? "-v" : "") + ".webp"; document.head.append(l); })();
 </script>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/page.css">
 </head>
 <body>
-<a class="saut" href="#lexique">Aller aux 100 mots</a>
 
-<header class="barre" id="barre">
-  <a class="marque" href="#accueil">Système IA</a>
-  <nav aria-label="Dans le paquet">
-    <a href="#skill">Le skill</a>
-    <a href="#lexique"><span class="long">Les </span>100 mots</a>
-    <a href="#ressources">Ressources</a>
-  </nav>
-</header>
-
-<main>
 <section class="accueil" id="accueil" aria-label="Le cadeau">
-  <canvas id="scene" aria-hidden="true"></canvas>
-  <div class="voile" aria-hidden="true"></div>
-
-  <div class="mot-ferme" id="mot-ferme">
-    <p class="signature">Système IA</p>
-    <p class="titre-cadeau">Un cadeau pour toi</p>
-    <div class="gestes">
-      <button class="bouton or" id="ouvrir" type="button">Ouvrir mon cadeau</button>
-      <div class="petits">
-        <button class="lien" id="passer" type="button">Passer</button>
-        <button class="lien" id="son" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="ondes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="muet" d="m15.5 9.5 5 5m0-5-5 5"/></svg><span>Son coupé</span></button>
-      </div>
-    </div>
-  </div>
-
-  <div class="mot-ouvert" id="mot-ouvert">
-    <h1><span>Joyeux Noël.</span> 100 mots pour créer en 3D avec l'IA</h1>
-    <p>Quand tu dis le mot juste, l'IA te donne l'image juste. Chaque mot a sa petite scène : sans, puis avec. Regarde, touche, copie la phrase.</p>
-    <div class="rang">
-      <a class="bouton or" href="#lexique">Voir les 100 mots</a>
-      <a class="bouton creux" href="#skill">Installer le skill</a>
-    </div>
-  </div>
-  <svg class="colline" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><path id="sp" d="M0-34 9-20H5l9 13H8L18 6H3v5h-6V6h-15l10-13h-6l9-13h-4z"/></defs><path d="M0 74C180 40 330 46 520 66s330 34 520 8 290-26 400-2v48H0z"/><g><use href="#sp" x="70" y="56"/><use href="#sp" transform="translate(112 60) scale(.72)"/><use href="#sp" transform="translate(300 48) scale(1.25)"/><use href="#sp" transform="translate(346 52) scale(.85)"/><use href="#sp" transform="translate(708 78) scale(.8)"/><use href="#sp" transform="translate(960 78) scale(1.15)"/><use href="#sp" transform="translate(1002 76) scale(.75)"/><use href="#sp" transform="translate(1262 54) scale(1.3)"/><use href="#sp" transform="translate(1310 60) scale(.8)"/><use href="#sp" transform="translate(1390 66) scale(1)"/></g></svg>
+  <picture><source media="(max-aspect-ratio: 1/1)" srcset="clips/ouverture-v.webp"><img src="clips/ouverture.webp" alt="La rue de la vidéo, la nuit, sous la neige. Un énorme paquet rouge et or attend devant la boulangerie." width="1920" height="1080" loading="lazy" decoding="async"></picture>
+  <video id="film" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  <div class="invite"><button class="touche" id="ouvrir" type="button">Ouvrir mon cadeau</button><button class="passer" id="passer" type="button">Passer</button></div>
 </section>
 
-<section class="skill" id="skill" aria-labelledby="t-skill">
+<div class="hud" id="hud">
+  <p class="plaque version" aria-live="polite"><span>Version</span> <b id="nb">0</b> <i>/ 24</i></p>
+  <div class="blocs" id="blocs" aria-hidden="true"></div>
+  <a class="touche petite vers-skill" id="vers-skill" href="#skill">Le skill</a>
+  <button class="croix" id="fermer" type="button" aria-label="Fermer la case"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+</div>
+
+<main id="calendrier" class="calendrier">
+  <div class="rue" aria-hidden="true"></div>
   <div class="tete">
-    <h2 id="t-skill">Un skill pour Claude Code</h2>
-    <p>Une vingtaine de films 3D entièrement codés nous ont appris ce qui marche. Tout est rangé dans un dossier que Claude Code lit tout seul : la méthode, 14 fiches, des outils de contrôle et un projet de départ qui tourne.</p>
+    <h1 class="titre">Joyeux Noël</h1>
+    <p class="plaque">24 mots de 3D, dans l'ordre que tu veux.</p>
   </div>
-  <figure class="film"><div class="colle">
-    <div class="ecran"><video id="film" src="img/exemple-projet.mp4" poster="img/exemple-projet.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="Film d'exemple : un bonhomme arrive dans la neige, prend son élan, pose l'étoile et le sapin s'allume"></video>
-      <button id="film-son" class="rond" type="button" aria-pressed="false" aria-label="Activer le son du film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="ondes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="muet" d="m15.5 9.5 5 5m0-5-5 5"/></svg></button></div>
-    <figcaption>Le projet de départ, tel que le skill le rend : neuf secondes, image et sons fabriqués en code.</figcaption>
-  </div></figure>
-  <ol class="etapes">
-    <li><h3>Ouvre Claude Code</h3><p>Dans le dossier de ton projet, vide ou non.</p></li>
-    <li><h3>Colle cette phrase</h3><p>Il télécharge le skill et le range au bon endroit.</p>
-      <div class="copie"><p id="ph1">Installe le skill « creation-3d » du dépôt https://github.com/Alex-sia99/noel-3d dans le dossier <code>.claude/skills</code> de ce projet, puis dis-moi ce qu'il sait faire.</p><button type="button" class="copier" data-de="ph1">Copier</button></div></li>
-    <li><h3>Demande ton premier film</h3><p>Une phrase suffit pour voir l'exemple tourner chez toi.</p>
-      <div class="copie"><p id="ph2">Avec le skill creation-3d, copie le projet de départ dans un dossier « mon-film », installe-le et rends-moi l'exemple.</p><button type="button" class="copier" data-de="ph2">Copier</button></div></li>
-  </ol>
-  <div class="rang">
-    <a class="bouton or" href="telecharger/creation-3d.zip" download>Télécharger le skill (zip)</a>
-    <a class="bouton creux" href="https://github.com/Alex-sia99/noel-3d" rel="noopener">Ouvrir sur GitHub</a>
-  </div>
-  <details class="main">
-    <summary>Je préfère l'installer à la main</summary>
-    <p>Télécharge le zip, décompresse-le, et mets le dossier <code>creation-3d</code> dans <code>.claude/skills/</code> de ton projet, ou dans <code>.claude/skills/</code> de ton dossier personnel pour l'avoir partout. Relance Claude Code.</p>
-    <p>En une ligne, si tu utilises git :</p>
-    <div class="copie"><p id="ph3"><code>git clone --depth 1 https://github.com/Alex-sia99/noel-3d.git &amp;&amp; mkdir -p .claude/skills &amp;&amp; cp -r noel-3d/skills/creation-3d .claude/skills/</code></p><button type="button" class="copier" data-de="ph3">Copier</button></div>
-  </details>
-  <p class="note">Il faut <a href="https://nodejs.org">Node 20 ou plus</a> et <a href="https://ffmpeg.org/download.html">FFmpeg</a>. <a href="https://www.blender.org/download/">Blender</a>, gratuit lui aussi, est facultatif : il sert aux personnages réalistes. Rien n'est payant dans ce skill ; seules les voix de synthèse le sont, si tu décides d'en utiliser.</p>
-  <div class="portrait" id="portrait">
-    <div class="ecran visage" role="img" aria-label="Portrait d'un lutin inventé, étape 5 sur 5 : lumière"><img src="img/portrait-1.webp" width="640" height="800" alt="" loading="lazy" decoding="async"><img src="img/portrait-2.webp" width="640" height="800" alt="" loading="lazy" decoding="async"><img src="img/portrait-3.webp" width="640" height="800" alt="" loading="lazy" decoding="async"><img src="img/portrait-4.webp" width="640" height="800" alt="" loading="lazy" decoding="async"><img src="img/portrait-5.webp" width="640" height="800" alt="" loading="lazy" decoding="async" class="la"></div>
-    <div class="recit">
-      <h3>Le même visage, cinq étapes</h3>
-      <p>Un seul fichier de code, <code>blender/portrait.py</code>. Aucun modèle téléchargé.</p>
-      <div class="pas">
-        <input class="glisse" type="range" min="0" max="4" step="1" value="4" aria-label="Étape du portrait">
-        <div class="noms"><button type="button">Argile</button><button type="button">Peau</button><button type="button">Yeux</button><button type="button">Cheveux</button><button type="button">Lumière</button></div>
-        <div class="dit"><p id="dit-visage">Un vrai éclairage et un arrière-plan flou.</p><button type="button" class="auto" aria-pressed="false" aria-label="Lecture automatique"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="jouer" d="M8 5.2v13.6L19 12z"/><path class="arreter" d="M7 5.5h3.6v13H7zm6.4 0H17v13h-3.6z"/></svg></button></div>
-      </div>
-      <div class="copie"><p id="ph4">Avec le skill creation-3d, lance le portrait Blender étape par étape et explique-moi ce que chacune change.</p><button type="button" class="copier" data-de="ph4">Copier</button></div>
-    </div>
-  </div>
-</section>
-
-<section class="lexique" id="lexique" aria-labelledby="t-lex">
-  <div class="tete">
-    <h2 id="t-lex">Les 100 mots</h2>
-    <p>Fais glisser la boule rouge sous chaque scène, ou touche l'image : à gauche sans l'effet, à droite avec.</p>
-  </div>
-  <div class="guirlande" id="guirlande" aria-hidden="true"></div>
-  <p class="compte"><strong id="allumees">0</strong> sur 100. Chaque mot que tu regardes allume une ampoule.</p>
-  <div class="outils" id="outils">
-    <label class="recherche"><span class="cache">Chercher un mot</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="q" type="search" placeholder="Chercher : flou, ombre…" autocomplete="off" spellcheck="false"></label>
-    <div class="familles" id="familles" role="group" aria-label="Filtrer par famille"></div>
-  </div>
-  <p class="bilan" id="bilan" role="status"></p>
-  <div id="grille"></div>
-  <noscript><p class="note">Active JavaScript pour voir les démos. La liste complète des mots est dans <a href="data/lexique.json">data/lexique.json</a>.</p></noscript>
-</section>
-
-<section class="ressources" id="ressources" aria-labelledby="t-res">
-  <svg class="colline" viewBox="0 0 1440 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 60c210 40 380 30 560 8s360-40 540-4 250 30 340 10v46H0z"/></svg>
-  <div class="tete">
-    <h2 id="t-res">Pour aller plus loin</h2>
-    <p>Les outils et les banques que nous utilisons vraiment, avec ce que tu as le droit d'en faire. Vérifie toujours la licence sur la page du fichier avant de publier.</p>
-  </div>
-  <div class="listes">
-    <div><h3>Coder la 3D</h3><ul>
-      <li><a href="https://threejs.org">Three.js</a><span>La bibliothèque qui dessine la 3D de ce site. Libre (MIT).</span></li>
-      <li><a href="https://r3f.docs.pmnd.rs">React Three Fiber</a><span>Three.js écrit en composants React. Libre (MIT).</span></li>
-      <li><a href="https://www.remotion.dev">Remotion</a><span>Transforme du code React en vidéo. Gratuit pour les particuliers et les petites équipes, payant au-delà de trois personnes en entreprise.</span></li>
-      <li><a href="https://github.com/CloudAI-X/threejs-skills">threejs-skills</a><span>13 skills qui apprennent à ton IA la version actuelle de Three.js. Libre (MIT).</span></li>
-      <li><a href="https://github.com/remotion-dev/skills">Skills Remotion</a><span>Les skills officiels de Remotion pour les agents de code.</span></li>
-    </ul></div>
-    <div><h3>Modèles, matières, mouvements</h3><ul>
-      <li><a href="https://www.blender.org">Blender</a><span>Le logiciel de 3D complet. Gratuit et libre.</span></li>
-      <li><a href="https://polyhaven.com">Poly Haven</a><span>Ciels à 360° (HDRI), matières et modèles. Domaine public (CC0).</span></li>
-      <li><a href="https://ambientcg.com">ambientCG</a><span>Des milliers de matières prêtes à l'emploi. Domaine public (CC0).</span></li>
-      <li><a href="https://kenney.nl/assets">Kenney</a><span>Kits de décors et d'objets low poly. Domaine public (CC0).</span></li>
-      <li><a href="https://polyfork.dev">Polyfork</a><span>Des modèles low poly écrits en JavaScript. Usage en vidéo permis, redistribution des fichiers interdite.</span></li>
-      <li><a href="https://www.mixamo.com">Mixamo</a><span>Squelettes et animations de personnages. Compte Adobe gratuit nécessaire.</span></li>
-    </ul></div>
-    <div><h3>Son, image, et nos dépôts</h3><ul>
-      <li><a href="https://openverse.org">Openverse</a><span>Sons et images sous licence libre, avec un filtre par licence.</span></li>
-      <li><a href="https://ffmpeg.org">FFmpeg</a><span>Coupe, assemble et mixe tes vidéos en ligne de commande. Gratuit.</span></li>
-      <li><a href="https://github.com/Alex-sia99/threejs-code-video">threejs-code-video</a><span>Notre modèle de film en code, avec un personnage et un film d'exemple.</span></li>
-      <li><a href="https://github.com/Alex-sia99/threejs-quality-kit">threejs-quality-kit</a><span>Notre méthode et notre liste de contrôle pour monter en qualité.</span></li>
-    </ul></div>
-  </div>
-  <footer>
-    <p class="marque">Système IA</p>
-    <p>Offert à Noël 2026. Code et textes sous licence MIT : utilise-les, modifie-les, gagne ta vie avec. Three.js est sous licence MIT, les polices Fredoka et Figtree sous licence SIL OFL.</p>
-    <p><button class="lien" id="revoir" type="button">Revoir l'ouverture du cadeau</button></p>
-  </footer>
-</section>
+  <ol class="cases" id="cases"></ol>
+  <div class="neige" id="neige" aria-hidden="true"></div>
+  <noscript><p class="plaque">Cette page a besoin de JavaScript. Le skill, lui, est là : <a href="telecharger/creation-3d.zip">creation-3d.zip</a>.</p></noscript>
 </main>
-<div class="flocons" aria-hidden="true"></div>
+
+<section class="salle" id="salle" role="dialog" aria-modal="true" aria-labelledby="mot" tabindex="-1">
+  <div class="plan" id="plan">
+    <div class="secousse" id="secousse">
+      <video id="clip" muted playsinline loop preload="auto" aria-hidden="true" tabindex="-1"></video>
+      <canvas id="toile" width="1280" height="720" role="img"></canvas>
+      <div class="regle" id="regle"><span class="cote sans">Sans</span><span class="cote avec">Avec</span><svg class="poignee" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/><path d="M22 20L12 30l10 10M38 20l10 10-10 10"/></svg></div>
+      <input id="dosage" class="dosage" type="range" min="0" max="100" value="50" aria-label="Glisser entre sans et avec">
+    </div>
+    <div class="gagne" id="gagne"><h2 class="titre" id="mot"></h2><p class="plaque" id="effet"></p></div>
+    <div class="etoile" id="attente" aria-hidden="true"></div>
+  </div>
+  <div class="fiche" id="fiche">
+    <div class="corps" id="corps"></div>
+    <nav class="pas" id="pas" aria-label="Cases voisines"><button type="button" class="case mini" id="avant"></button><button type="button" class="touche petite" id="rejouer">Rejouer</button><button type="button" class="case mini" id="apres"></button></nav>
+  </div>
+  <div class="invite-prompt" id="tape" aria-hidden="true"><i>Prompt</i><span id="tapee"></span><svg viewBox="0 0 62 50"><rect x="1" y="6" width="60" height="44" rx="9"/><g><rect class="k" x="1" y="1" width="60" height="42" rx="9"/><path d="M44 11V23H19M27 15l-8.500 8 8.500 8"/></g></svg></div>
+  <canvas id="eclats" class="eclats" aria-hidden="true"></canvas>
+</section>
+
+<div class="lumiere" id="lumiere" aria-hidden="true"></div>
 <script type="module" src="js/page.js"></script>
 </body>
 </html>
