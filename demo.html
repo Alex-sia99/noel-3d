@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Atelier d'une démo</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Fredoka; src: url(fonts/fredoka.woff2) format("woff2"); font-weight: 400 700; }
+@font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format("woff2"); font-weight: 400 800; }
+body { margin: 0; padding: 14px; background: #0b3b2a; color: #fff; font: 15px Figtree, sans-serif; }
+canvas { display: block; background: #062018; border-radius: 10px; }
+#vue { width: min(960px, 100%); aspect-ratio: 4/3; }
+.b { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 10px 0; max-width: 960px; }
+input[type=range] { flex: 1; min-width: 160px; accent-color: #facc15; }
+button, a { background: #facc15; color: #3b1d00; border: 0; border-radius: 8px; padding: 7px 12px; font: 600 14px Figtree; cursor: pointer; text-decoration: none; }
+b { color: #fde68a; } #err { color: #ffb4b4; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="b"><b id="nom"></b><span id="etat"></span></div>
+<canvas id="vue"></canvas>
+<div class="b" id="barre"><span>Sans</span><input id="a" type="range" min="0" max="1" step="0.01" value="0" aria-label="Réglage"><span>Avec</span><span id="val">0,00</span><button id="auto">Lecture auto</button><button id="pause">Pause</button><input id="t" type="range" min="0" max="8" step="0.01" value="0" aria-label="Instant" style="max-width:220px"><span id="tv"></span></div>
+<div id="err"></div>
+<script type="module">
+/* demo.html?id=<id>                     la démo seule, en grand, avec son curseur
+   demo.html?id=<id>&planche=1           planche fixe : lignes a = 0 / 0,5 / 1, colonnes = 6 instants
+   &a=0,1  &t=0.2,0.5,1.3  &w=400        réglages, instants (secondes) et largeur des vignettes */
+import { nouveauMoteur } from "./js/demo-kit.js";
+const q = new URLSearchParams(location.search), id = q.get("id") ?? "heure-doree", $ = (s) => document.getElementById(s);
+document.title = id; $("nom").textContent = id;
+const erreurs = []; addEventListener("error", (e) => { erreurs.push(e.message); $("err").textContent = erreurs.join("\n"); });
+await document.fonts.ready; await Promise.all([document.fonts.load("600 20px Fredoka"), document.fonts.load("500 20px Figtree")]);
+const m = nouveauMoteur({ calme: false, atelier: true }), c = $("vue");
+const v = m.ajouter(c, id, { bavard: true, auto: !q.has("a"), surA: (a) => { $("a").value = a; $("val").textContent = a.toFixed(2).replace(".", ","); }, surEtat: (e) => { $("etat").textContent = e; if (v?.erreur) $("err").textContent = String(v.erreur.stack ?? v.erreur); } });
+await v.charger();
+if (q.has("planche")) {
+  $("barre").hidden = true; const d = v.def, D = v.duree, As = (q.get("a") ?? "0,0.5,1").split(",").map(Number), Ts = q.has("t") ? q.get("t").split(",").map(Number) : Array.from({ length: 6 }, (_, i) => (v.boucle ? (D * (i + 0.5)) / 6 : 0.3 + i * 0.9));
+  const w = +(q.get("w") ?? 400), h = (w * 3) / 4, g = c.getContext("2d"); c.width = w * Ts.length; c.height = h * As.length; c.style.cssText = `width:${c.width}px;aspect-ratio:auto;max-width:none;border-radius:0`; document.body.style.padding = 0; document.querySelector(".b").style.margin = "0 0 4px 6px";
+  const t0 = performance.now();
+  As.forEach((a, y) => Ts.forEach((t, x) => { m.dessiner(v, a, t, g, { x: x * w, y: y * h, w, h }); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x * w, y * h, 92, 17); g.fillStyle = "#fff"; g.font = "12px Figtree"; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillText(`a ${a} · t ${t.toFixed(2)}`, x * w + 5, y * h + 13); }));
+  $("etat").textContent = `${v.etat} · mode ${d?.mode ?? "fondu"} · ${Math.round(performance.now() - t0)} ms pour ${As.length * Ts.length} images${v.erreur ? " · " + v.erreur.message : ""}`;
+} else {
+  if (q.has("a")) v.regler(+q.get("a")); m.montrer(v, true);
+  $("a").oninput = (e) => v.regler(+e.target.value); $("auto").onclick = () => v.relancer(); $("pause").onclick = () => { m.pause(!m.arret); $("pause").textContent = m.arret ? "Reprendre" : "Pause"; };
+  $("t").max = v.boucle ? v.duree : 8; $("t").oninput = (e) => { m.pause(true); $("pause").textContent = "Reprendre"; v.t = +e.target.value; m.dessiner(v, v.a, v.instant()); };
+  const f = () => { if (!m.arret) $("t").value = v.instant(); $("tv").textContent = v.instant().toFixed(2) + " s"; requestAnimationFrame(f); }; f();
+}
+window.__pret = true; window.__vue = v; window.__moteur = m;
+</script>
+</body>
+</html>

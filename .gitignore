@@ -1,0 +1,7 @@
+node_modules/
+.essai/
+sortie/
+**/sortie/
+.env
+*.log
+DEMOS.md

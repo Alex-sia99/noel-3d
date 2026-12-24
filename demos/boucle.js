@@ -1,0 +1,23 @@
+/** BOUCLE PARFAITE — le train s'arrête aux trois quarts et saute au départ ; puis il finit son tour : la dernière image rejoint la première, on ne voit plus le raccord. */
+export default {
+  mode: "boucle", duree: 4, pose: 1.2, // deux boucles de deux secondes par tour : le raccord se voit au milieu
+  creer(k) {
+    const T = k.THREE, p = k.plateau({ ambiance: "interieur", fov: 30, pos: [0, 2.35, 4.7], vise: [0, 0.62, 0], etendue: 2.6 }), s = p.ajouter(k.sapin(1.75)), R = 1.12, V = 2; for (const [x, z, c, r, t] of [[-0.42, 0.34, k.PAL.rouge, 0.3, k.PAL.or], [0.4, 0.42, "#f1ead9", 0.26, k.PAL.rouge], [0.06, 0.58, k.PAL.sapin, 0.22, k.PAL.or]]) { const g = p.ajouter(k.cadeau(r, { papier: c, ruban: t })); g.position.set(x, 0, z); g.rotation.y = x * 2; }
+    for (const r of [R - 0.075, R + 0.075]) { const m = p.ajouter(k.maille(new T.TorusGeometry(r, 0.012, 8, 96), k.mat("#cfd6d8", { rugosite: 0.35, metal: 0.6 }))); m.rotation.x = Math.PI / 2; m.position.y = 0.03; } const tr = new T.InstancedMesh(k.boite(0.05, 0.02, 0.24, 0.006, 1), k.mat(k.PAL.ecorce), 48), o = new T.Object3D(); tr.receiveShadow = true; for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; o.position.set(Math.sin(a) * R, 0.012, Math.cos(a) * R); o.rotation.set(0, a, 0); o.updateMatrix(); tr.setMatrixAt(i, o.matrix); } p.scene.add(tr);
+    const vc = k.mat("#ffffff", { vertexColors: true, rugosite: 0.5 }), roues = (P, xs) => { for (const x of xs) for (const z of [-0.085, 0.085]) P.push({ geo: new T.CylinderGeometry(0.045, 0.045, 0.025, 18), couleur: "#2b2f33", pos: [x, 0.085, z], rot: [Math.PI / 2, 0, 0] }); return P; };
+    const loco = k.maille(k.fusion(roues([{ geo: k.boite(0.36, 0.05, 0.17, 0.015), couleur: "#2b2f33", pos: [0, 0.12, 0] }, { geo: new T.CylinderGeometry(0.075, 0.075, 0.22, 24), couleur: k.PAL.rouge, pos: [0.06, 0.215, 0], rot: [0, 0, Math.PI / 2] }, { geo: k.boite(0.13, 0.2, 0.17, 0.02), couleur: "#1f6f4a", pos: [-0.11, 0.24, 0] }, { geo: k.boite(0.17, 0.03, 0.21, 0.012), couleur: k.PAL.or, pos: [-0.11, 0.35, 0] }, { geo: new T.CylinderGeometry(0.035, 0.022, 0.1, 16), couleur: k.PAL.or, pos: [0.12, 0.33, 0] }, { geo: new T.SphereGeometry(0.03, 14, 10), couleur: "#fff3c4", pos: [0.175, 0.215, 0] }], [-0.11, 0.02, 0.13])), vc);
+    const wagon = (c, d) => k.maille(k.fusion(roues([{ geo: k.boite(0.28, 0.13, 0.17, 0.02), couleur: c, pos: [0, 0.18, 0] }, ...d], [-0.08, 0.08])), vc), W = [loco, wagon(k.PAL.bordeaux, [[-0.07, k.PAL.or], [0.02, "#60a5fa"], [0.08, k.PAL.orClair]].map(([x, c], i) => ({ geo: new T.SphereGeometry(0.052, 16, 12), couleur: c, pos: [x, 0.265, i % 2 ? 0.03 : -0.025] }))), wagon("#2f7d9a", [{ geo: k.boite(0.13, 0.12, 0.12, 0.012), couleur: k.PAL.rouge, pos: [0, 0.3, 0] }, { geo: k.boite(0.134, 0.124, 0.03, 0.006), couleur: k.PAL.or, pos: [0, 0.3, 0] }])]; W.forEach((x) => p.ajouter(x));
+    const B = Array.from({ length: 5 }, () => { const h = p.ajouter(k.halo(0.1, "#fff6ea", 0)); h.material.blending = T.NormalBlending; return h; });
+    return {
+      plateau: p,
+      image(a, t) {
+        const u = (t % V) / V, f = 0.75 + 0.25 * a, x = u * f, pl = (y) => { const w = -Math.PI * 0.5 + y * Math.PI * 2; return [Math.sin(w) * R, Math.cos(w) * R, w]; }; W.forEach((m, i) => { const [X, Z, w] = pl(x - (i ? 0.052 + 0.05 * (i - 1) + 0.002 : 0)); m.position.set(X, 0, Z); m.rotation.y = w; }); s.guirlande((t * Math.PI * 2) / 3.2);
+        B.forEach((h, i) => { const q = (u * 5 + i) % 5 / 5, [X, Z] = pl(x + 0.017 - q * 0.2 * f); h.position.set(X, 0.4 + 0.32 * q, Z); h.scale.setScalar(0.1 + 0.26 * q); h.material.opacity = 0.42 * Math.sin(Math.PI * Math.min(1, q * 1.05 + 0.06)) ** 1; }); this.u = u; this.x = x; this.saut = t >= V && u < 0.16 ? 1 - u / 0.16 : 0;
+      },
+      dessus(g, a) {
+        const X = 344, Y = 52, r = 26, d = -Math.PI / 2; k.d2.rond(g, X, Y, 40, "rgba(30,10,14,.78)"); g.lineCap = "round"; g.lineWidth = 7; g.strokeStyle = "rgba(255,255,255,.2)"; g.beginPath(); g.arc(X, Y, r, 0, 7); g.stroke(); g.strokeStyle = "#facc15"; g.beginPath(); g.arc(X, Y, r, d, d + this.x * Math.PI * 2 + 0.001); g.stroke(); const w = d + this.x * Math.PI * 2; k.d2.rond(g, X + Math.cos(w) * r, Y + Math.sin(w) * r, 6, "#fff"); k.d2.ligne(g, [[X, Y - r - 8], [X, Y - r + 8]], "#fffaf0", 2.5);
+        if (a < 0.95) { const z = d + (0.75 + 0.25 * a) * Math.PI * 2; k.d2.ligne(g, [[X + Math.cos(z) * (r - 8), Y + Math.sin(z) * (r - 8)], [X + Math.cos(z) * (r + 8), Y + Math.sin(z) * (r + 8)]], "#ff7a72", 3); } if (this.saut > 0 && a < 0.95) k.d2.etiquette(g, "ça saute !", 200, 34, { taille: 17, couleur: "#ffb3b3", alpha: Math.min(1, this.saut * 2) });
+      },
+    };
+  },
+};

@@ -1,0 +1,11 @@
+{
+  "voix": "ID_DE_TA_VOIX_ELEVENLABS",
+  "modele": "eleven_v4",
+  "langue": "fr",
+  "pause": 0.3,
+  "lignes": [
+    { "id": "l01", "texte": "Il lui manquait une seule chose, à ce sapin." },
+    { "id": "l02", "texte": "Une étoile. Et un peu d'élan.", "pause": 0.6 },
+    { "id": "l03", "texte": "[joyeux] Joyeux Noël !" }
+  ]
+}

@@ -1,0 +1,24 @@
+/** LOW POLY — beaucoup de faces, tout lisse ; puis les mêmes objets en très peu de faces : un style net et léger. */
+export default {
+  mode: "fondu", pose: 1,
+  creer(k) {
+    const T = k.THREE, p = k.plateau({ ambiance: "dore", fov: 30, pos: [0, 2.7, 7.0], vise: [0, 0.98, 0], etendue: 3.6 }), g = p.ajouter(new T.Group()), X = [];
+    const duo = (dense, bas, d, poser = () => {}) => { poser(dense); poser(bas); g.add(dense, bas); const n = (o) => { let s = 0; o.traverse((m) => { if (m.isMesh) s += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return s; }; X.push([dense, bas, d, n(dense), n(bas)]); }, FM = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }), al = k.hasard(9);
+    // chaque facette prend une nuance un peu différente : c'est la signature du style
+    const pf = (geo, c) => { const q = geo.index ? geo.toNonIndexed() : geo, n = q.attributes.position.count, A = new Float32Array(n * 3), C = new T.Color(); for (let i = 0; i < n; i += 3) { C.set(c).multiplyScalar(0.78 + al() * 0.5); for (let j = 0; j < 3; j++) C.toArray(A, (i + j) * 3); } q.setAttribute("color", new T.BufferAttribute(A, 3)); q.computeVertexNormals(); return k.maille(q, FM()); };
+    const H = (x, z) => 0.42 * Math.exp(-((x + 0.7) ** 2 + (z + 0.5) ** 2) / 1.1) + 0.3 * Math.exp(-((x - 1.0) ** 2 + (z + 0.3) ** 2) / 0.6) + (k.bruit(x * 1.4 + 5, z * 1.4) - 0.5) * 0.2;
+    const ile = (n, sg, m) => { const a = new T.CylinderGeometry(2.05, 1.35, 0.9, sg, 1).translate(0, -0.45, 0), t = new T.CircleGeometry(2.05, sg, 0, 6.2832); const r = new T.RingGeometry(0.001, 2.05, sg, n); r.rotateX(-Math.PI / 2); const q = r.attributes.position; for (let i = 0; i < q.count; i++) { const R = Math.hypot(q.getX(i), q.getZ(i)); q.setY(i, H(q.getX(i), q.getZ(i)) * k.doux(2.05, 1.5, R)); } r.computeVertexNormals(); t.dispose(); const G = new T.Group(); G.add(m ? pf(r, "#7bbf6a") : k.maille(r, k.mat("#6fb562", { rugosite: 0.95 })), m ? pf(a, "#9a6a44") : k.maille(a, k.mat("#8f6340", { rugosite: 1 }))); return G; };
+    duo(ile(46, 128, false), ile(4, 9, true), 0.1, (o) => (o.position.y = 0.6));
+    const arbre = (bas, h) => { const G = new T.Group(), sg = bas ? 5 : 64, hs = bas ? 1 : 10; const tg = new T.CylinderGeometry(0.06, 0.09, 0.4, bas ? 4 : 40, hs), tr = bas ? pf(tg, "#7a4c2e") : k.maille(tg, k.mat("#7a4c2e")); tr.position.y = 0.2; G.add(tr); [[0.52, 0.28, 0.62], [0.4, 0.62, 0.56], [0.27, 0.96, 0.5]].forEach(([r, y, hh], i) => { const cg = new T.ConeGeometry(r, hh, sg, hs), c = bas ? pf(cg, ["#2f8f5b", "#38a267", "#46b476"][i]) : k.maille(cg, k.mat("#1f8a5f", { rugosite: 0.85 })); c.position.y = y + hh / 2; c.rotation.y = i * 0.6; G.add(c); }); G.scale.setScalar(h); return G; };
+    [[-0.85, -0.55, 1.25, 0.32], [0.05, -1.15, 1.0, 0.42], [-1.35, 0.5, 0.8, 0.52]].forEach(([x, z, h, d]) => duo(arbre(false, h), arbre(true, h), d, (o) => o.position.set(x, 0.57 + H(x, z), z)));
+    const roc = (det, m) => { const e = new T.IcosahedronGeometry(1, det), q = e.attributes.position, v = new T.Vector3(); for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i); const n = 0.78 + 0.45 * k.bruit(v.x * 1.6 + 7, v.y * 1.6 + v.z * 1.3); q.setXYZ(i, v.x * n, v.y * n * 0.75, v.z * n); } e.computeVertexNormals(); return m ? k.maille(e, m) : pf(e, "#aab3b6"); };
+    [[1.05, -0.25, 0.42, 0.62], [1.4, 0.45, 0.22, 0.72]].forEach(([x, z, s, d], i) => duo(roc(14, k.mat("#9aa3a6", { rugosite: 0.95 })), roc(0, null), d, (o) => { o.position.set(x, 0.62 + H(x, z), z); o.scale.setScalar(s); o.rotation.y = i * 2; }));
+    const ch = (bas) => { const G = new T.Group(), fait = (geo, c) => (bas ? pf(geo, c) : k.maille(geo, k.mat(c))); const a = fait(bas ? new T.BoxGeometry(0.7, 0.44, 0.56) : k.boite(0.7, 0.44, 0.56, 0.05, 10), "#a0623c"); a.position.y = 0.22; const t = new T.CylinderGeometry(0.42, 0.42, 0.68, bas ? 3 : 3, bas ? 1 : 24); t.rotateX(Math.PI / 2); t.rotateZ(Math.PI); t.scale(1.25, 0.72, 1); const r = fait(t, "#c1272d"); r.position.y = 0.58; const d = fait(bas ? new T.BoxGeometry(0.15, 0.26, 0.03) : k.boite(0.15, 0.26, 0.03, 0.012, 8), "#ffd36e"); d.position.set(0, 0.13, 0.285); G.add(a, r, d); return G; };
+    duo(ch(false), ch(true), 0.8, (o) => { o.position.set(0.25, 0.6 + H(0.25, 0.75), 0.75); o.rotation.y = 0.35; });
+    return {
+      plateau: p,
+      image(a, t) { p.ambiance({ ...k.AMBIANCES.dore, haut: "#5f8fbf", bas: "#f4d9b6", sol: "#f4d9b6" }); p.soleil.position.set(-4, 4, 3); p.soleil.intensity = 3.4; g.rotation.y = Math.sin(t * 0.35) * 0.5; let n = 0; for (const [D, B, d, nd, nb] of X) { const u = k.lin(d * 0.85, d * 0.85 + 0.16, a); D.visible = u < 0.5; B.visible = u >= 0.5; n += u < 0.5 ? nd : nb; } this.n = Math.round(n); },
+      dessus(g2) { k.d2.etiquette(g2, `${String(this.n).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} faces`, 74, 276, { taille: 15 }); },
+    };
+  },
+};
