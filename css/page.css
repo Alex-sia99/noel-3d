@@ -26,19 +26,21 @@ button, input { font: inherit; color: inherit; }
 .petite { font-size: 18px; min-height: 44px; padding: 0 18px; border-radius: 12px; box-shadow: 0 4px 0 var(--encre); }
 .petite:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--encre); }
 
-/* ---------------------------------------------------------------- l'ouverture */
+/* l'ouverture */
 .accueil { position: fixed; inset: 0; z-index: 50; background: #0b1130; overflow: hidden; }
 .offert .accueil { display: none; }
 .accueil img, .accueil video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.accueil video { opacity: 0; transition: opacity .18s; } .joue .accueil video { opacity: 1; }
-.elan .accueil img { transform: scale(1.14); transform-origin: 50% 62%; transition: transform 2.4s cubic-bezier(.3, 0, .6, 1); }
+.accueil video { opacity: 0; transition: opacity .18s; } #boucle { transition-duration: .3s; } .joue #film, .vivante #boucle { opacity: 1; }
+.elan .accueil img, .elan #boucle { transform: scale(1.14); transform-origin: 50% 62%; transition: transform 2.4s cubic-bezier(.3, 0, .6, 1); }
 .invite { position: absolute; left: 0; right: 0; bottom: calc(clamp(6px, 1.8vh, 20px) + var(--bas)); display: grid; justify-items: center; gap: 9px; transition: opacity .2s; }
-.elan .invite { opacity: 0; pointer-events: none; }
+.elan .invite, .elan .enseigne { opacity: 0; pointer-events: none; }
+.enseigne { position: absolute; left: 0; right: 0; top: calc(2.8vh + var(--haut)); display: grid; justify-items: center; gap: 2vh; text-align: center; transition: opacity .2s; } .enseigne .titre { font-size: min(6vw, 11vh); white-space: nowrap; } .enseigne .plaque { font-size: min(2.3vw, 4.3vh); }
+@media (max-aspect-ratio: 1/1) { .enseigne { top: calc(7vh + var(--haut)); gap: 2.2vh; } .enseigne .titre { font-size: min(14.5vw, 9.5vh); line-height: 1.12; } .enseigne .titre span { display: block; } .enseigne .plaque { font-size: min(5.6vw, 4vh); } }
 .invite .touche { animation: appel 2.6s ease-in-out 8; }
 @keyframes appel { 0%, 62%, 100% { transform: none; } 70% { transform: scale(1.06) rotate(-1.2deg); } 78% { transform: scale(1.06) rotate(1.2deg); } 86% { transform: scale(1.02); } }
 .lumiere { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 55%, #fffdf0 0, #ffeaa6 34%, #ffc93c 72%, #f3a51f 100%); }
 
-/* ---------------------------------------------------------------- en haut, comme dans la vidéo */
+/* en haut, comme dans la vidéo */
 .hud { position: fixed; z-index: 40; top: 0; left: 0; right: 0; padding: calc(16px + var(--haut)) var(--m) 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; pointer-events: none; }
 .hud::before { content: ""; position: absolute; inset: 0 0 -26px; z-index: -1; background: linear-gradient(180deg, rgba(8, 11, 30, .92) 40%, rgba(8, 11, 30, 0)); }
 .dedans .hud::before { opacity: .6; }
@@ -60,7 +62,7 @@ button, input { font: inherit; color: inherit; }
 .liens { display: flex; gap: 10px; } .film { background: var(--nuit2); color: #fff; gap: 7px; } .film svg { width: .95em; height: .95em; fill: var(--or); flex: none; }
 @media (max-width: 480px) { .liens { gap: 8px; } .liens .touche { font-size: 16px; padding: 0 12px; white-space: nowrap; } .compte em { display: none; } .avecfilm.tout:not(.dedans) .legende { display: none; } }
 
-/* ---------------------------------------------------------------- le calendrier */
+/* le calendrier */
 .calendrier { position: relative; max-width: 1320px; margin: 0 auto; min-height: 100vh; min-height: 100svh; padding: calc(var(--hud) + var(--haut)) var(--m) calc(30px + var(--bas)); display: grid; grid-template-rows: auto 1fr; gap: 18px; }
 .ferme .calendrier { visibility: hidden; }
 .rue { position: fixed; inset: 0; z-index: -1; background: #10183a url(../clips/rue-noel.webp) center/cover; }
@@ -110,22 +112,27 @@ button, input { font: inherit; color: inherit; }
 .arrive .cases li { animation: pose .46s cubic-bezier(.2, 1.5, .4, 1) backwards; animation-delay: calc(var(--i) * 26ms + .15s); }
 @keyframes pose { from { opacity: 0; transform: translateY(-46px) rotate(calc(var(--r, 0deg) * 5)) scale(.7); } }
 
-/* ---------------------------------------------------------------- une case ouverte */
+/* une case ouverte */
 .salle { position: fixed; inset: 0; z-index: 30; visibility: hidden; contain: strict; background: #0a0e24; overflow: hidden; transform-origin: 0 0; outline: 0; --col: clamp(320px, 26vw, 440px); --lp: min(calc(100vw - var(--col) - var(--m) * 2.7), calc((100vh - 128px) * 16 / 9)); }
 .salle.ouverte { visibility: visible; }
-.projo { position: fixed; inset: 0; z-index: 30; display: none; background: #070a1a; padding: calc(var(--hud) + var(--haut)) var(--m) calc(14px + var(--bas)); } .projete .projo { display: grid; place-items: center; }
-.projo video { display: block; width: min(100%, calc((100vh - var(--hud) - var(--haut) - var(--bas) - 14px) * 16 / 9)); aspect-ratio: 16 / 9; max-height: 100%; background: #000; border-radius: 12px; box-shadow: 0 0 0 4px var(--encre); outline: 0; }
-/* première visite */
-.commandes, .lancer { display: none; } .prete .projo { display: grid; z-index: 1; } .accueil { cursor: pointer; }
-.seance .projo { display: grid; place-items: center; align-content: center; z-index: 55; padding: 0; background: #000; outline: 0; }
-.seance .projo video { width: min(100vw, 177.78vh); border-radius: 0; box-shadow: none; } @supports (height: 1dvh) { .seance .projo video { width: min(100vw, 177.78dvh); } }
-.seance .commandes { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 50px max(16px, env(safe-area-inset-right)) calc(12px + var(--bas)) max(16px, env(safe-area-inset-left)); background: linear-gradient(transparent, rgba(0, 0, 0, .72)); transition: opacity .25s; }
-.commandes button { flex: none; width: 48px; height: 48px; padding: 11px; border: 0; border-radius: 12px; background: none; cursor: pointer; } .commandes button:hover { background: rgba(255, 255, 255, .16); } .commandes svg { display: block; fill: #fff; } .trait { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.commandes .off, .arret #jouer .on, .muet #son .on { display: none; } .arret #jouer .off, .muet #son .off { display: inline; }
-.piste { flex: 1; height: 5px; margin: 0 8px; border-radius: 3px; background: rgba(255, 255, 255, .28); overflow: hidden; } .piste i { display: block; height: 100%; background: var(--or); transform: scaleX(0); transform-origin: 0 50%; }
-.seance .arret .lancer { display: grid; place-items: center; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 104px; height: 104px; border: 4px solid var(--encre); border-radius: 50%; background: linear-gradient(180deg, #ffe48a, var(--or) 45%, #f0a21c); cursor: pointer; } .lancer svg { width: 52px; fill: var(--encre); translate: 4px 0; }
-.seance .discret { cursor: none; } .discret .commandes { opacity: 0; }
-@media (max-aspect-ratio: 1/1) { .seance .commandes, .discret .commandes { position: static; width: 100%; padding: 8px 12px; background: none; opacity: 1; } .seance .arret .lancer { top: calc(50% - 32px); width: 78px; height: 78px; } .lancer svg { width: 40px; } }
+/* la vidéo : le même lecteur la première fois et quand on la revoit */
+.projo { position: fixed; inset: 0; z-index: 55; display: none; place-items: center; align-content: center; background: #000; outline: 0; } :is(.seance, .projete, .prete) .projo { display: grid; } .prete:not(.seance, .projete) .projo { z-index: 1; } .accueil { cursor: pointer; }
+.projo video { display: block; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; outline: 0; } @supports (height: 1dvh) { .projo video { width: min(100vw, 177.78dvh); } }
+.commandes { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 6px; padding: 60px max(16px, env(safe-area-inset-right)) calc(10px + var(--bas)) max(16px, env(safe-area-inset-left)); background: linear-gradient(transparent, rgba(0, 0, 0, .62) 45%, #000d); transition: opacity .25s; }
+.commandes button { flex: none; width: 48px; height: 48px; padding: 11px; border: 0; border-radius: 12px; background: none; cursor: pointer; font: 700 18px/1 var(--rond); touch-action: manipulation; } .commandes svg { display: block; fill: #fff; } .projo .trait { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#vitesse { padding: 0; letter-spacing: .04em; } .commandes .off, .arret #jouer .on, .muet #son .on { display: none; } .arret #jouer .off, .muet #son .off { display: inline; }
+.voix { display: flex; align-items: center; } .heure { display: none; font: 600 17px/1 var(--serre); font-variant-numeric: tabular-nums; margin: 0 6px; }
+.commandes input { -webkit-appearance: none; appearance: none; margin: 0; height: 44px; background: none; cursor: pointer; } #volume { display: none; width: 104px; margin: 0 8px 0 2px; }
+@media (hover: hover) and (pointer: fine) { #volume { display: block; } .commandes button:hover { background: rgba(255, 255, 255, .16); } .cacher:hover { background: #fff; color: var(--encre); } } @media (min-width: 700px) { .heure { display: block; } }
+.commandes input:focus-visible { outline-offset: -11px; } .commandes input { --rail: linear-gradient(90deg, #fff var(--x), rgba(255, 255, 255, .34) 0); --bille: 0 0 0 3px var(--encre); } .commandes input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--rail); } .commandes input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--rail); }
+.commandes input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 9px; background: #fff; box-shadow: var(--bille); } .commandes input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 9px; background: #fff; box-shadow: var(--bille); }
+.piste { position: relative; flex: 1; min-width: 0; height: 6px; margin: 0 10px; border-radius: 3px; background: rgba(255, 255, 255, .34); } .piste i { display: block; height: 100%; border-radius: 3px; background: var(--or); transform: scaleX(0); transform-origin: 0 50%; }
+.commandes #temps { --rail: none; position: absolute; left: -9px; top: -19px; width: calc(100% + 18px); }
+.lancer { display: none; } .arret .lancer { display: grid; place-items: center; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 104px; height: 104px; border: 4px solid var(--encre); border-radius: 50%; background: linear-gradient(180deg, #ffe48a, var(--or) 45%, #f0a21c); cursor: pointer; } .lancer svg { width: 52px; fill: var(--encre); translate: 4px 0; }
+.cacher { position: absolute; z-index: 1; top: calc(10px + var(--haut)); right: max(10px, env(safe-area-inset-right)); display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border: 2px solid rgba(255, 255, 255, .42); border-radius: 12px; background: rgba(5, 6, 15, .66); color: #fff; font: 600 16px/1.15 var(--rond); cursor: pointer; } .cacher > span > span { white-space: nowrap; } .cacher svg { width: 20px; height: 20px; flex: none; }
+.discret { cursor: none; } .discret .commandes { opacity: 0; pointer-events: none; }
+@media (max-aspect-ratio: 1/1) { .commandes, .discret .commandes { position: static; width: 100%; padding: 8px 12px; background: none; opacity: 1; pointer-events: auto; gap: 2px; } .arret .lancer { top: calc(50% - 32px); width: 78px; height: 78px; } .lancer svg { width: 40px; } }
+@media (min-aspect-ratio: 2/1) and (min-height: 620px), (min-aspect-ratio: 215/100) { .cacher { --d: max(6px, env(safe-area-inset-right)); right: var(--d); flex-direction: column; gap: 3px; width: calc((100vw - 177.78vh) / 2 - var(--d) - 6px); max-width: 88px; padding: 8px 0; font-size: 14px; } .cacher > span > span { display: block; } }
 .salle::before { content: ""; position: absolute; inset: 0; background: url(../clips/rue-noel.webp) center/cover; opacity: .45; }
 .plan { position: absolute; z-index: 1; left: var(--m); width: var(--lp); aspect-ratio: 16/9; top: calc(50% + 34px); translate: 0 -50%; transition: transform .62s cubic-bezier(.3, .9, .25, 1); }
 .secousse { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; background: #0a0e24; box-shadow: 0 0 0 4px var(--encre), 0 16px 0 -2px rgba(0, 0, 0, .35); touch-action: none; cursor: ew-resize; }
@@ -185,7 +192,7 @@ button, input { font: inherit; color: inherit; }
 .marque { text-align: center; font: 700 26px/1 var(--rond); color: var(--or); text-shadow: var(--contour); margin-top: 6px; }
 .reglages code { font: 600 max(13px, .9em) ui-monospace, Consolas, monospace; color: var(--or); }
 
-/* ---------------------------------------------------------------- téléphone et tablette debout */
+/* téléphone et tablette debout */
 @media (max-width: 899px), (max-aspect-ratio: 1/1), (max-height: 480px) {
   :root { --hud: 92px; }
   .rue, .salle::before { background-image: url(../clips/rue-noel-v.webp); }
@@ -216,8 +223,7 @@ button, input { font: inherit; color: inherit; }
 @media (min-width: 620px) and (max-aspect-ratio: 1/1) { .salle { --hp: 56.25vw; } .corps { max-width: 700px; margin: 0 auto; } }
 /* écran court (barres du navigateur) : le plan rend de la place à la fiche */
 @media (max-width: 619px) and (max-height: 760px) and (max-aspect-ratio: 1/1) { .salle { --hp: 54vw; --tp: calc(var(--hud) + 70px + var(--haut)); } .prompt p { font-size: 16.5px; } .mini { height: 46px; } .pas { padding-bottom: calc(9px + var(--bas)); } .dedans { --hud: 68px; } .dedans .hud { grid-template-columns: auto minmax(0, 1fr) auto; } .dedans .blocs { grid-area: auto; gap: 1.5px; } .dedans .blocs i { border-radius: 2px; box-shadow: 0 0 0 1px var(--encre); } }
-/* ---------------------------------------------------------------- ordinateur et tablette couchée : tout tient dans l'écran
-   une seule unité, --u, prise sur le plus petit de la largeur et de la hauteur : la page entière grandit et rétrécit d'un bloc */
+/* ordinateur et tablette couchée : tout tient dans l'écran, à l'échelle d'une seule unité, --u */
 @media (min-width: 900px) and (min-aspect-ratio: 1001/1000) and (min-height: 481px) {
   :root { --h: 100vh; --u: min(1vw, 1.78vh); --m: calc(2.2 * var(--u)); --hb: clamp(34px, 3.3 * var(--u), 90px); --ph: calc(1 * var(--u)); --hud: calc(2.1 * var(--u) + var(--hb)); --lc: calc(23 * var(--u)); }
   @supports (height: 1dvh) { :root { --h: 100dvh; --u: min(1vw, 1.78dvh); } }
@@ -230,7 +236,7 @@ button, input { font: inherit; color: inherit; }
   .croix { width: var(--hb); height: var(--hb); border-radius: calc(.8 * var(--u)); } .croix svg { width: 52%; height: 52%; }
   .calendrier { height: var(--h); min-height: 0; max-width: calc(90 * var(--u) + 2 * var(--m)); padding: var(--hud) var(--m) calc(2 * var(--u)); grid-template-rows: auto minmax(0, 1fr); gap: calc(1.2 * var(--u)); }
   .tete { flex-wrap: nowrap; gap: calc(1.7 * var(--u)); } .tete .titre { font-size: calc(4.2 * var(--u)); } .tete .plaque { font-size: clamp(15px, 1.6 * var(--u), 42px); }
-  .liens { gap: calc(.9 * var(--u)); } .hud .film{display:none} .projo { padding-bottom: calc(1.6 * var(--u)); } .projo video { width: min(100%, calc((var(--h) - var(--hud) - 1.6 * var(--u)) * 16 / 9)); }
+  .liens { gap: calc(.9 * var(--u)); } .hud .film{display:none}
   .affiche { display: flex; align-items: center; gap: calc(1.1 * var(--u)); overflow: hidden; margin: calc(-.6 * var(--u)) 0 calc(-.4 * var(--u)) auto; height: calc(5.3 * var(--u)); padding-right: calc(1.5 * var(--u)); border: 3px solid var(--encre); border-radius: calc(1 * var(--u)); background: var(--nuit2); box-shadow: 0 0 0 2px var(--or), 0 calc(.5 * var(--u)) 0 rgba(0, 0, 0, .35); color: #fff; text-decoration: none; font: 700 clamp(14px, 1.5 * var(--u), 38px)/1 var(--rond); white-space: nowrap; }
   .affiche i { width: calc(9.4 * var(--u)); height: 100%; display: grid; place-items: center; background: url(../clips/vingt-mots-p.webp) center/cover; border-right: 3px solid var(--encre); } .affiche svg { width: calc(3.6 * var(--u)); height: calc(3.6 * var(--u)); padding: calc(.75 * var(--u)) calc(.6 * var(--u)) calc(.75 * var(--u)) calc(.9 * var(--u)); border-radius: 50%; border: 3px solid var(--encre); background: linear-gradient(180deg, #ffe48a, var(--or) 45%, #f0a21c); fill: var(--encre); } .affiche:hover { filter: brightness(1.08); }
   .cases { min-height: 0; gap: calc(1.15 * var(--u)); grid-template-rows: repeat(5, minmax(0, 1fr)); }

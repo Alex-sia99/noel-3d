@@ -58,24 +58,30 @@ function neiger(now) { // 30 images par seconde ; elle s'arrête d'elle-même d�
 }
 
 /* ---------------------------------------------------------------- l'ouverture : le paquet, la lumière, le calendrier dedans */
-const film = $("#film"), lumiere = $("#lumiere"), cinema = monter({ garde, retenir, petit: () => debout.matches || leger() }); let parti = false, premiere = FILM && !garde.film, plusTard = null;
+const film = $("#film"), boucle = $("#boucle"), lumiere = $("#lumiere"), cinema = monter({ garde, retenir, petit: () => debout.matches || leger(), quitter: () => fermer() }); let parti = false, premiere = FILM && !garde.film, plusTard = null;
 const eclairer = (images, ms, fill = "none") => (calme ? null : lumiere.animate(images, { duration: ms, easing: "ease-out", fill }));
-const eteindre = () => { film.onerror = null; film.pause(); film.removeAttribute("src"); film.load(); };
+const vider = (v) => { if (!v.hasAttribute("src")) return; v.onerror = v.onplaying = v.ontimeupdate = null; v.pause(); v.removeAttribute("src"); v.load(); }, calmer = () => { vider(boucle); racine.classList.remove("vivante"); }, eteindre = () => { vider(film); calmer(); };
 const eclair = (suite) => { const plein = eclairer([{ opacity: 0 }, { opacity: 1 }], 350, "forwards"); setTimeout(() => { suite(); eclairer([{ opacity: 1 }, { opacity: 1, offset: 0.12 }, { opacity: 0 }], 810); plein?.cancel(); }, calme ? 0 : 440); }; // la lumière tient tant que la page d'après n'est pas posée
 /** le paquet est ouvert : la vidéo la première fois, le calendrier ensuite */
-const entrer = () => { if (!premiere) return arriver(true); premiere = false; eteindre(); cinema.seance(() => eclair(() => arriver(true))); };
+const entrer = () => { if (!premiere) return arriver(true); premiere = false; eteindre(); $("#accueil").inert = true; cinema.seance(() => eclair(() => arriver(true))); };
 const arriver = (avecPluie) => {
-  garde.ouvert = 1; retenir(); racine.classList.remove("ferme", "joue", "elan"); racine.classList.add("offert"); eteindre(); if (FILM) cinema.ranger(); if (plusTard) setTimeout(() => pousser(plusTard), 1500);
+  garde.ouvert = 1; retenir(); racine.classList.remove("ferme", "joue", "elan"); racine.classList.add("offert"); eteindre(); if (FILM) reprise = cinema.ranger(); if (plusTard) setTimeout(() => pousser(plusTard), 1500);
   if (avecPluie && !calme) { racine.classList.add("arrive"); requestAnimationFrame(veiller); setTimeout(() => racine.classList.remove("arrive"), 1700); } neige(); $("#cases .case").focus({ preventScroll: true, focusVisible: false }); amorcer();
 };
-const preparer = () => { if (!film.src && racine.classList.contains("ferme")) { film.src = `clips/ouverture${affiche.matches ? "-v" : ""}.mp4`; film.preload = "auto"; } };
+const clipDe = (n) => `clips/${n}${affiche.matches ? "-v" : ""}.mp4`, preparer = () => { if (!film.src && racine.classList.contains("ferme")) { film.src = clipDe("ouverture"); film.preload = "auto"; } };
+/** avant le clic la scène vit : une boucle posée sur l'image. L'ouverture ne se charge qu'une fois la boucle arrivée ; lecture refusée, l'image suffit */
+const vivre = () => {
+  if (parti) return; if (calme || leger() || navigator.connection?.saveData) return preparer(); boucle.src = clipDe("attente"); boucle.onplaying = () => { if (!parti) racine.classList.add("vivante"); }; boucle.onerror = preparer; setTimeout(preparer, 8000);
+  boucle.ontimeupdate = () => { const b = boucle.buffered; if (b.length && b.end(b.length - 1) > boucle.duration - 0.3) preparer(); }; boucle.play().catch(preparer);
+};
+document.addEventListener("visibilitychange", () => { if (parti || !boucle.hasAttribute("src")) return; if (document.hidden) boucle.pause(); else boucle.play().catch(() => {}); });
 $("#accueil").onclick = () => { // quoi que fasse le réseau, l'image bouge tout de suite et la lumière part au plus tard à 1,7 s
-  if (parti) return; parti = true; if (premiere) cinema.armer(); if (calme) return entrer(); preparer(); racine.classList.add("elan"); let fait = false, joue = false;
+  if (parti) return; parti = true; if (!racine.classList.contains("vivante")) calmer(); if (premiere) cinema.armer(); if (calme) return entrer(); preparer(); racine.classList.add("elan"); let fait = false, joue = false;
   const finir = () => { if (fait) return; fait = true; eclair(entrer); setTimeout(() => { lumiere.style.background = ""; }, 1300); }; // la vidéo finit sur ce crème uni
-  film.onplaying = () => { if (fait || joue) return; joue = true; lumiere.style.background = "#fff3d6"; racine.classList.add("joue"); setTimeout(finir, ((film.duration || 3.5) - film.currentTime - 0.6) * 1000); if (!premiere) amorcer(); };
+  film.onplaying = () => { if (fait || joue) return; joue = true; lumiere.style.background = "#fff3d6"; racine.classList.add("joue"); setTimeout(calmer, 300); setTimeout(finir, ((film.duration || 3.5) - film.currentTime - 0.6) * 1000); if (!premiere) amorcer(); };
   film.onerror = finir; setTimeout(() => { if (!joue) finir(); }, 1700); film.play().catch(() => {});
 };
-if (racine.classList.contains("ferme")) (document.readyState === "complete" ? Promise.resolve() : new Promise((r) => addEventListener("load", r, { once: true }))).then(() => setTimeout(preparer, 300));
+if (racine.classList.contains("ferme")) (document.readyState === "complete" ? Promise.resolve() : new Promise((r) => addEventListener("load", r, { once: true }))).then(() => setTimeout(vivre, 100));
 
 /* ---------------------------------------------------------------- le lecteur : une seule vidéo, deux moitiés, un canvas */
 const salle = $("#salle"), plan = $("#plan"), secousse = $("#secousse"), clip = $("#clip"), toile = $("#toile"), g = toile.getContext("2d", { alpha: false }), regle = $("#regle"), dosage = $("#dosage"), eclats = $("#eclats"), gx = eclats.getContext("2d"), tapee = $("#tapee");
@@ -240,10 +246,10 @@ async function ranger() {
   if (!calme && J.ouverte) await salle.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: chemin(c), opacity: 0 }], { duration: 300, easing: "cubic-bezier(.5,0,.6,1)", fill: "none" }).finished.catch(() => {});
   if (j !== J.jeton) return; montrer(false); fermerEclats(); decharger(); oublier(); neige(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); c.focus({ preventScroll: true }); if (pret() && !garde.skill) setTimeout(feter, 350);
 }
-/** revoir la vidéo : la salle, la croix, le lecteur ordinaire */
+/** revoir la vidéo */
 const calendrier = $("#calendrier"); let reprise = 0, dOu = null;
-const projeter = () => { oublier(); decharger(); racine.classList.add("dedans", "projete"); calendrier.inert = true; cinema.revoir(reprise); };
-const rembobiner = () => { reprise = cinema.ranger(); racine.classList.remove("dedans", "projete"); calendrier.inert = false; neige(); (dOu ?? $("#cases .case")).focus({ preventScroll: true }); };
+const projeter = () => { oublier(); decharger(); racine.classList.add("dedans", "projete"); calendrier.inert = $("#hud").inert = true; cinema.revoir(reprise); };
+const rembobiner = () => { reprise = cinema.ranger(); racine.classList.remove("dedans", "projete"); calendrier.inert = $("#hud").inert = false; neige(); (dOu ?? $("#cases .case")).focus({ preventScroll: true }); };
 if (FILM) { racine.classList.add("avecfilm"); for (const b of document.querySelectorAll("[data-video]")) { b.hidden = false; b.onclick = (e) => { e.preventDefault(); if (racine.classList.contains("dedans")) return; dOu = b; history.pushState({ case: 1 }, "", "#video"); projeter(); }; } }
 const pousser = (m, o) => { if (racine.classList.contains("dedans")) return; history.pushState({ case: 1 }, "", "#" + (m.ancre ?? m.id)); ouvrir(m, o); };
 const fermer = () => { if (history.state?.case) history.back(); else { history.replaceState(null, "", location.pathname + location.search); ranger(); } };
@@ -267,7 +273,7 @@ salle.addEventListener("touchend", (e) => {
   if (!doigt) return; const d = doigt, dx = e.changedTouches[0].clientX - d.x, dy = e.changedTouches[0].clientY - d.y, k = $("#corps"); doigt = null; const bout = k.scrollHeight <= k.clientHeight + 2;
   if (dy < -70 && -dy > Math.abs(dx) * 1.5 && (!d.corps || bout)) fermer(); else if (!d.image && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.7) $(dx < 0 ? "#apres" : "#avant").click();
 }, { passive: true });
-addEventListener("keydown", (e) => { if (e.key === "Escape" && racine.classList.contains("projete") && !document.fullscreenElement) return fermer(); if (!J.ouverte || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === "Escape") { e.preventDefault(); fermer(); } else if (e.key === "Tab") { const l = [$("#fermer"), ...salle.querySelectorAll("button, a, input")], i = l.indexOf(document.activeElement); e.preventDefault(); l[i < 0 ? 0 : (i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } else if (document.activeElement !== dosage && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); $(e.key === "ArrowRight" ? "#apres" : "#avant").click(); } });
+addEventListener("keydown", (e) => { if (!J.ouverte || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === "Escape") { e.preventDefault(); fermer(); } else if (e.key === "Tab") { const l = [$("#fermer"), ...salle.querySelectorAll("button, a, input")], i = l.indexOf(document.activeElement); e.preventDefault(); l[i < 0 ? 0 : (i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } else if (document.activeElement !== dosage && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault(); $(e.key === "ArrowRight" ? "#apres" : "#avant").click(); } });
 addEventListener("resize", () => { if (!J.ouverte) return; J.geo = ""; habiller(); if (eclats.width) ouvrirEclats(); placerRegle(); dessiner(); });
 document.addEventListener("visibilitychange", () => { neige(); if (!J.ouverte) return; if (document.hidden) clip.pause(); else clip.play().catch(() => {}); });
 
