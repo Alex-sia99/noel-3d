@@ -76,7 +76,9 @@ let enCours = null;
 const charger = (m) => {
   decharger(); J.fixe = null; g.fillStyle = "#0a0e24"; g.fillRect(0, 0, toile.width, toile.height); if (suivant.ancre === m.id && suivant.url) { enCours = suivant.url; suivant.url = suivant.ancre = null; clip.src = enCours; } else clip.src = `clips/${m.id}.mp4`;
   const image = () => { if (!clip.getAttribute("src") || J.mot !== m) return; const i = new Image(); i.onload = () => { if (J.mot === m) { J.fixe = i; dessiner(); } }; i.src = `clips/${m.id}.webp`; };
-  clip.onerror = image; clip.play().catch((e) => { if (e.name === "NotAllowedError") image(); }); // vidéo absente, ou téléphone en économie d'énergie : l'image et la fiche
+  const lire = () => clip.play().catch((e) => { if (e.name === "NotAllowedError") image(); }); // téléphone en économie d'énergie : l'image et la fiche
+  const secours = () => { if (J.mot !== m) return; if (!enCours) return image(); URL.revokeObjectURL(enCours); enCours = null; clip.src = `clips/${m.id}.mp4`; lire(); }; // Safari iOS 15 et 17.4 lisent mal une vidéo déjà en mémoire : on la reprend au réseau
+  clip.onerror = secours; if (enCours) { const u = enCours; setTimeout(() => { if (enCours === u && clip.readyState < 3) secours(); }, 900); } lire();
 };
 const decharger = () => { relacher(); clip.onerror = null; clip.pause(); if (clip.hasAttribute("src")) { clip.removeAttribute("src"); clip.load(); } if (enCours) { URL.revokeObjectURL(enCours); enCours = null; } };
 
