@@ -26,6 +26,7 @@
   d.className = deja ? "js offert" : "js ferme"; var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.fetchPriority = "high"; l.href = "clips/" + (deja ? "rue-noel" : "ouverture") + (matchMedia("(max-aspect-ratio: 1/1)").matches ? "-v" : "") + ".webp"; document.head.append(l); })();
 </script>
 <link rel="stylesheet" href="css/page.css">
+<link rel="modulepreload" href="js/page.js"><link rel="modulepreload" href="js/film.js"><link rel="modulepreload" href="js/son.js"><link rel="preload" href="data/mots.json" as="fetch" crossorigin>
 </head>
 <body>
 
@@ -41,8 +42,8 @@
   <p class="plaque compte" aria-live="polite"><span class="legende"><s aria-hidden="true">Cadeaux<em> ouverts</em></s><span id="legende">Cadeau<em> ouvert</em></span></span> <b id="nb">0</b> <i><span aria-hidden="true">/</span><span class="lu">sur</span> 25</i></p>
   <div class="blocs" id="blocs" aria-hidden="true"></div>
   <div class="droite"><div class="liens"><a class="touche petite film" href="#video" data-video aria-label="La vidéo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>La vidéo</a><a class="touche petite" id="vers-skill" href="#skill" hidden>Le skill</a></div>
-  <button class="croix sourdine" id="sourdine" type="button" aria-label="Couper le son"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="plein" d="M3 9v6h4l5.500 5V4L7 9z"/><path class="on" d="M15.500 8.500c2 2 2 5 0 7M18 5.500c4 4 4 9 0 13"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button>
-  <button class="croix" id="fermer" type="button" aria-label="Fermer la case"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div class="reglage-son" id="reglage-son"><button class="croix" id="sourdine" type="button" aria-label="Couper le son"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="plein" d="M3 9v6h4l5.500 5V4L7 9z"/><path class="on" d="M15.500 8.500c2 2 2 5 0 7M18 5.500c4 4 4 9 0 13"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button><input class="jauge" id="niveau" type="range" min="0" max="100" step="5" value="60" aria-label="Volume du site"></div>
+  <button class="touche petite retour" id="fermer" type="button" aria-label="Revenir à l'accueil, tous les cadeaux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 12h3v9h5v-6h4v6h5v-9h3z"/></svg><span>Accueil</span></button></div>
 </div>
 
 <main id="calendrier" class="calendrier">
@@ -60,7 +61,7 @@
 <section class="salle" id="salle" role="dialog" aria-modal="true" aria-labelledby="mot" tabindex="-1">
   <div class="plan" id="plan">
     <div class="secousse" id="secousse">
-      <video id="clip" muted playsinline loop preload="auto" aria-hidden="true" tabindex="-1"></video>
+      <video id="clip" class="lecteur" muted playsinline loop preload="auto" aria-hidden="true" tabindex="-1"></video><video id="relais" class="lecteur" muted playsinline loop preload="auto" aria-hidden="true" tabindex="-1"></video>
       <canvas id="toile" width="1280" height="720" role="img"></canvas>
       <div class="regle" id="regle"><span class="cote sans">Sans</span><span class="cote avec">Avec</span><svg class="poignee" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/><path d="M22 20L12 30l10 10M38 20l10 10-10 10"/></svg></div>
       <input id="dosage" class="dosage" type="range" min="0" max="100" value="50" aria-label="Glisser entre sans et avec">
@@ -70,7 +71,7 @@
   </div>
   <div class="fiche" id="fiche">
     <div class="corps" id="corps"></div>
-    <nav class="pas" id="pas" aria-label="Cases voisines"><button type="button" class="case mini" id="avant"></button><button type="button" class="touche petite" id="rejouer">Rejouer</button><button type="button" class="case mini" id="apres"></button></nav>
+    <nav class="pas" id="pas" aria-label="Cases voisines"><button type="button" class="case mini" id="avant"></button><button type="button" class="touche petite sombre" id="rejouer">Rejouer</button><button type="button" class="touche petite retour" id="maison" aria-label="Revenir à l'accueil, tous les cadeaux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 12h3v9h5v-6h4v6h5v-9h3z"/></svg><span>Accueil</span></button><button type="button" class="case mini" id="apres"></button></nav>
   </div>
   <div class="invite-prompt" id="tape" aria-hidden="true"><i>Prompt</i><span id="tapee"></span><svg viewBox="0 0 62 50"><rect x="1" y="6" width="60" height="44" rx="9"/><g><rect class="k" x="1" y="1" width="60" height="42" rx="9"/><path d="M44 11V23H19M27 15l-8.500 8 8.500 8"/></g></svg></div>
   <canvas id="eclats" class="eclats" aria-hidden="true"></canvas>
@@ -83,8 +84,8 @@
   <button class="cacher" id="cacher" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="trait" d="M6 6l12 12M18 6L6 18"/></svg><span>Cacher <span>la vidéo</span></span></button>
   <div class="commandes">
     <button id="jouer" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/><path class="off" d="M7 4l13 8-13 8z"/></svg></button>
-    <div class="voix"><button id="son" type="button" aria-label="Couper le son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5.500 5V4L7 9z"/><path class="trait on" d="M15.500 8.500c2 2 2 5 0 7M18 5.500c4 4 4 9 0 13"/><path class="trait off" d="M16 9l6 6M22 9l-6 6"/></svg></button><input id="volume" type="range" min="0" max="100" step="5" value="100" aria-label="Volume"></div>
-    <div class="piste"><i id="avance"></i><input id="temps" type="range" min="0" max="1" step="0.1" value="0" aria-label="Se déplacer dans la vidéo" hidden></div>
+    <div class="voix"><button id="son" type="button" aria-label="Couper le son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5.500 5V4L7 9z"/><path class="trait on" d="M15.500 8.500c2 2 2 5 0 7M18 5.500c4 4 4 9 0 13"/><path class="trait off" d="M16 9l6 6M22 9l-6 6"/></svg></button><input class="jauge" id="volume" type="range" min="0" max="100" step="5" value="100" aria-label="Volume"></div>
+    <div class="piste"><i id="avance"></i><input class="jauge" id="temps" type="range" min="0" max="1" step="0.1" value="0" aria-label="Se déplacer dans la vidéo" hidden></div>
     <span class="heure" id="heure"></span>
     <button id="vitesse" type="button">1x</button>
     <button id="plein" type="button" aria-label="Plein écran"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="trait" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>

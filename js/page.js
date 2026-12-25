@@ -12,13 +12,19 @@ const CLE = "noel24", garde = (() => { try { return JSON.parse(localStorage.getI
 if (vus.size < 24) delete garde.skill; garde.v = 2; // le nom du cadeau ne se montre qu'une fois ouvert
 const retenir = () => { try { localStorage.setItem(CLE, JSON.stringify({ ...garde, vus: [...vus] })); } catch { /* navigation privée */ } };
 
-const son = sonner({ garde, retenir: () => retenir(), clip: $("#clip") });
+/** deux lecteurs qui se relaient : pendant qu'on regarde un clip, l'autre prépare déjà la première image du suivant */
+let clip = $("#clip"), relais = $("#relais");
+const son = sonner({ garde, retenir: () => retenir(), clip: () => clip });
 
 /* ---------------------------------------------------------------- les cases */
 const ORDRE = [7, 19, 2, 14, 23, 10, 5, 16, 21, 12, 1, 8, 24, 3, 17, 9, 20, 6, 13, 22, 4, 15, 18, 11];
 const PAPIERS = ["vert", "creme", "bordeaux", "dore", "vert", "bordeaux", "dore", "bordeaux", "creme", "vert", "bordeaux", "creme", "dore", "vert", "creme", "dore", "vert", "bordeaux", "creme", "dore", "vert", "bordeaux", "dore", "creme"];
 const MOTIFS = ["etoiles", "rayures", "flocons", "pois", "sapins", "croisillons", "flocons", "etoiles", "sapins", "pois", "rayures", "flocons", "rayures", "croisillons", "etoiles", "sapins", "flocons", "pois", "croisillons", "etoiles", "rayures", "sapins", "flocons", "pois"];
 const FINAL = { n: 25, id: "final", ancre: "skill", mot: "Le skill", tape: "+ les 24 d'un coup", effet: "creation-3d, pour Claude Code.", cotes: ["Niveau 4", "Niveau 19"] };
+/* étoiles, flocons et sapins, peints une fois par papier directement dans le fond de la porte */
+{ const PLEIN = "<path fill='E' d='M12 3l2.6 5.6 6 .800-4.4 4.2 1.1 6L12 16.7l-5.3 2.9 1.100-6L3.4 9.4l6-.8zM35 28l1.9 4 4.400.600-3.2 3 .8 4.400-3.900-2.100-3.9 2.100.800-4.400-3.200-3 4.400-.6z'/>", dessins = { etoiles: [46, 46, PLEIN], flocons: [52, 52, "<path fill='none' stroke='E' stroke-width='2.2' stroke-linecap='round' d='M15 4v22M5.5 9.5l19 11M24.5 9.5l-19 11M12 6l3 3 3-3M12 24l3-3 3 3M39 32v14M33 35.5l12 7M45 35.5l-12 7'/>"], sapins: [48, 52, "<path fill='E' d='M13 3l7 10h-4l6 9H4l6-9H6zM11.5 22h3v4h-3zM36 29l6 8.5h-3.5l5 7.5h-15l5-7.5H30zM34.7 45h2.6v3.5h-2.6z'/>"] };
+  const encres = [[".vert", "#d8ffe6", 0.2], [".bordeaux", "#ffd9c9", 0.2], [".dore", "#a34e00", 0.23], [".creme", "#1d6a48", 0.3], [".grand", "#ffc93c", 0.55]], feuille = document.createElement("style");
+  feuille.textContent = encres.map(([q, e, o]) => Object.entries(dessins).map(([m, [w, h, d]]) => `${q} .${m}{--mo:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><g opacity='${o}'>${d.replace("E", e)}</g></svg>`)}")}`).join("")).join(""); document.head.append(feuille); }
 const { mots } = await (await fetch("data/mots.json")).json(), TOUS = [...mots, FINAL], par = new Map(TOUS.map((m) => [m.ancre ?? m.id, m])), allure = new Map([[25, ["bordeaux", "etoiles"]]]);
 const nomDe = (m) => `<b style="--l:${Math.max(...m.mot.split(/[ -]/).map((x) => x.length))}">${ech(m.mot)}</b>`;
 const NOEUD = '<svg viewBox="0 0 420 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="or" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe48a"/><stop offset=".5" stop-color="#ffc93c"/><stop offset="1" stop-color="#e8981a"/></linearGradient></defs><g fill="url(#or)" stroke="#05060f" stroke-width="6" stroke-linejoin="round"><path d="M-10 142h440v58H-10z"/><path fill="#ffc93c" d="M181-10h58v420h-58z"/><path d="M204 178l-56 84 38-5 15 30 33-108zM216 178l56 84-38-5-15 30-33-108z"/><path d="M206 172C150 172 84 160 82 116 80 72 150 74 206 160zM214 172c56 0 122-12 124-56 2-44-68-42-124 44z"/><path fill="#c97d10" d="M186 158c-30-6-66-20-66-38 0-16 34-8 66 38zM234 158c30-6 66-20 66-38 0-16-34-8-66 38z"/><rect x="184" y="146" width="52" height="50" rx="14"/></g></svg>';
@@ -26,7 +32,7 @@ const porte = (n, motif) => `<span class="porte ${motif}"><span class="num">${n}
 
 $("#cases").innerHTML = ORDRE.map((n, i) => {
   const m = mots[n - 1], vu = vus.has(m.id); allure.set(n, [PAPIERS[i], MOTIFS[i]]);
-  return `<li class="${[1, 4, 9, 12, 18, 21].includes(i) ? "neigeux" : ""}" style="--r:${((hz(i, 3) - 0.5) * 3.4).toFixed(2)}deg;--i:${i}"><button type="button" class="case ${PAPIERS[i]}${vu ? " vue" : ""}" data-ancre="${m.id}" aria-label="${vu ? ech(m.mot) + ", case " + n : "Case " + n}"><span class="dedans-case">${vu ? `<img src="clips/${m.id}-p.webp" alt="" loading="lazy" decoding="async">${nomDe(m)}` : ""}</span>${porte(n, MOTIFS[i])}</button></li>`;
+  return `<li class="${[1, 4, 9, 12, 18, 21].includes(i) ? "neigeux" : ""}" style="--r:${((hz(i, 3) - 0.5) * 3.4).toFixed(2)}deg;--i:${i}"><button type="button" class="case ${PAPIERS[i]}${vu ? " vue" : ""}" data-ancre="${m.id}" aria-label="${vu ? ech(m.mot) + ", case " + n : "Case " + n}"><span class="dedans-case">${vu ? `<img src="clips/${m.id}-p.webp" alt="" decoding="async">${nomDe(m)}` : ""}</span>${porte(n, MOTIFS[i])}</button></li>`;
 }).join("") + `<li class="grand" style="--i:26"><button type="button" class="case bordeaux" data-ancre="skill" ><span class="dedans-case"></span><span class="porte etoiles">${NOEUD}<span class="carte-skill"><b class="titre"></b></span></span></button></li>`;
 const caseDe = (ancre) => $(`#cases [data-ancre="${ancre}"]`);
 /** 24 cases et la surprise : 25 cadeaux */
@@ -46,16 +52,18 @@ compter();
 /* ---------------------------------------------------------------- ce qui coûte : une neige en un seul petit canvas, des boucles à 60 images/s, et un mode léger que la page prend seule */
 const cadence = { n: 0, somme: 0, avant: 0, fini: false }, leger = () => racine.classList.contains("leger");
 const alleger = () => { racine.classList.add("leger"); try { sessionStorage.setItem("leger", "1"); } catch { /* navigation privée */ } }; try { if (sessionStorage.getItem("leger")) { alleger(); cadence.fini = true; } } catch { /* navigation privée */ }
-/** les 90 premières images animées : au-delà de 22 ms de moyenne, la machine peine (un iPhone en économie d'énergie se limite à 30 images/s sans peiner) */
-const sonder = (now) => { if (cadence.fini) return; const e = now - cadence.avant; cadence.avant = now; if (e <= 0 || e > 250) return; cadence.somme += e; if (++cadence.n === 90) { cadence.fini = true; if (cadence.somme / 90 > (CSS.supports("-webkit-touch-callout", "none") ? 40 : 22)) alleger(); } };
+/** pendant chaque animation, par paquets de 40 images : au-delà de 22 ms de moyenne, la machine peine et la page s'allège (un iPhone en économie d'énergie se limite à 30 images/s sans peiner) */
+const LENT = CSS.supports("-webkit-touch-callout", "none") ? 40 : 22, sonder = (now) => { if (cadence.fini) return; const e = now - cadence.avant; cadence.avant = now; if (e <= 0 || e > 400) return; cadence.somme += Math.min(e, 50); /* un accroc isolé ne compte pas pour une machine lente */ if (++cadence.n < 40) return; if (cadence.somme / 40 > LENT) { cadence.fini = true; alleger(); } cadence.n = cadence.somme = 0; };
 const veiller = (now) => { sonder(now); if (!cadence.fini && racine.classList.contains("arrive")) requestAnimationFrame(veiller); };
-const ciel = document.createElement("canvas"), gc = ciel.getContext("2d"), flocon = document.createElement("canvas"), FLOCONS = Array.from({ length: innerWidth < 700 ? 11 : 16 }, (_, i) => ({ x: hz(i, 1), d: (hz(i, 4) - 0.5) * 170, r: 5 + hz(i, 2) * 10, v: 1 / (8 + hz(i, 5) * 8), o: hz(i, 6) })); let tombe = 0;
+const ciel = document.createElement("canvas"), gc = ciel.getContext("2d"), flocon = document.createElement("canvas"), FLOCONS = Array.from({ length: innerWidth < 700 ? 11 : 16 }, (_, i) => ({ x: hz(i, 1), d: (hz(i, 4) - 0.5) * 170, r: 5 + hz(i, 2) * 10, v: 1 / (8 + hz(i, 5) * 8), o: hz(i, 6) })); let tombe = 0, tarit = 0;
 { flocon.width = flocon.height = 32; const f = flocon.getContext("2d"), d = f.createRadialGradient(16, 16, 0, 16, 16, 16); d.addColorStop(0.35, "#fff"); d.addColorStop(1, "rgba(255,255,255,0)"); f.fillStyle = d; f.fillRect(0, 0, 32, 32); $("#neige").append(ciel); }
-const neige = () => { if (!tombe && !calme) tombe = requestAnimationFrame(neiger); };
+/** elle tombe 15 s, puis chaque flocon finit sa chute : au repos, la page ne calcule plus rien */
+const neige = () => { tarit = performance.now() + 15000; if (!tombe && !calme) tombe = requestAnimationFrame(neiger); };
 function neiger(now) { // 30 images par seconde ; elle s'arrête d'elle-même dès qu'on ne la voit plus
   tombe = 0; if (document.hidden || leger() || !racine.classList.contains("offert") || racine.classList.contains("dedans")) return;
   const w = innerWidth >> 1, h = innerHeight >> 1; if (ciel.width !== w || ciel.height !== h) { ciel.width = w; ciel.height = h; } gc.clearRect(0, 0, w, h);
-  for (const f of FLOCONS) { const u = (now / 1000 * f.v + f.o) % 1, t = f.r / 2; gc.drawImage(flocon, f.x * w + (f.d * u) / 2, u * (h + 2 * t) - t * 1.5, t, t); }
+  let reste = 0; for (const f of FLOCONS) { const tour = now / 1000 * f.v + f.o, u = tour % 1, t = f.r / 2; if (now > tarit && Math.floor(tour) > Math.floor(tarit / 1000 * f.v + f.o)) continue; reste++; gc.drawImage(flocon, f.x * w + (f.d * u) / 2, u * (h + 2 * t) - t * 1.5, t, t); }
+  if (!reste) return;
   tombe = setTimeout(() => { tombe = requestAnimationFrame(neiger); }, 26);
 }
 
@@ -86,7 +94,7 @@ $("#accueil").onclick = () => { // quoi que fasse le réseau, l'image bouge tout
 if (racine.classList.contains("ferme")) (document.readyState === "complete" ? Promise.resolve() : new Promise((r) => addEventListener("load", r, { once: true }))).then(() => setTimeout(vivre, 100));
 
 /* ---------------------------------------------------------------- le lecteur : une seule vidéo, deux moitiés, un canvas */
-const salle = $("#salle"), plan = $("#plan"), secousse = $("#secousse"), clip = $("#clip"), toile = $("#toile"), g = toile.getContext("2d", { alpha: false }), regle = $("#regle"), dosage = $("#dosage"), eclats = $("#eclats"), gx = eclats.getContext("2d"), tapee = $("#tapee");
+const calendrier = $("#calendrier"), salle = $("#salle"), plan = $("#plan"), secousse = $("#secousse"), toile = $("#toile"), g = toile.getContext("2d", { alpha: false }), regle = $("#regle"), dosage = $("#dosage"), eclats = $("#eclats"), gx = eclats.getContext("2d"), tapee = $("#tapee");
 const VOL = 340, OUV = 550; // la mécanique de la vidéo, en millisecondes
 /** mots où tout se joue à un instant du clip : le geste entier sans, puis il repart du début avec. Durées en secondes [sans, avec] avant la réglette */
 const COUPS = { anticipation: [2.1, 2.7], "hit-stop": [1.45, 2], "impact-frame": [1.4, 2], "camera-shake": [1.3, 2.2], debris: [1.5, 2.2], ralenti: [1.4, 3.2], travelling: [1.6, 3], "dolly-zoom": [1.2, 3] };
@@ -98,20 +106,19 @@ const montrer = (oui) => { J.ouverte = oui; salle.classList.toggle("ouverte", ou
 const J = { ouverte: false, mot: null, jeton: 0, mode: "", k: 0, p: 0.5, anime: false, fixe: null, W: 0, H: 0, t0: 0 };
 const suivant = { ancre: null, url: null, jeton: 0 };
 
+let enCours = null;
 /** le clip d'après arrive en entier pendant qu'on regarde celui-ci */
 async function precharger(m) {
-  if (navigator.connection?.saveData || suivant.ancre === m.id) return; oublier(); suivant.ancre = m.id; const j = ++suivant.jeton;
-  try { const r = await fetch(`clips/${m.id}.mp4`, { priority: "low" }); if (!r.ok) return; const b = await r.blob(); if (j === suivant.jeton) suivant.url = URL.createObjectURL(b); } catch { /* il se chargera à l'ouverture */ }
+  if (enCours === null && clip.src.endsWith(`/${m.id}.mp4`)) return; if (navigator.connection?.saveData || suivant.ancre === m.id) return; oublier(); suivant.ancre = m.id; const j = ++suivant.jeton;
+  try { const r = await fetch(`clips/${m.id}.mp4`, { priority: "low" }); if (!r.ok) return; const b = await r.blob(); if (j !== suivant.jeton) return; suivant.url = URL.createObjectURL(b); if (!leger()) { relais.preload = "auto"; relais.src = suivant.url; } } catch { /* il se chargera à l'ouverture */ }
 }
-const oublier = () => { if (suivant.url) URL.revokeObjectURL(suivant.url); suivant.url = suivant.ancre = null; suivant.jeton++; };
-/** le décodeur vidéo démarre avant la première case, pas pendant qu'elle s'ouvre */
-let amorce = 0; async function amorcer() {
-  if (amorce++ || leger()) return; const m = mots.find((x) => !vus.has(x.id)); if (!m) return; await precharger(m); if (J.ouverte || J.jeton || suivant.ancre !== m.id || !suivant.url) return;
-  clip.src = suivant.url; try { await clip.play(); if (!J.jeton) clip.pause(); } catch { /* lecture refusée sans geste : la case s'en chargera */ }
-}
-let enCours = null;
+/** la souris ou le doigt se pose sur une case : son clip part tout de suite */
+const flairer = (e) => { const b = e.target.closest?.(".case"); clearTimeout(flairer.t); if (!b) return; flairer.t = setTimeout(() => { const m = b.id ? J.mot && voisin(J.mot, b.id) : par.get(b.dataset.ancre); if (m && m !== J.mot && (m !== FINAL || pret()) && (!J.ouverte || J.pose)) precharger(m); }, e.pointerType === "mouse" ? 90 : 0); };
+const oublier = () => { vider(relais); if (suivant.url) URL.revokeObjectURL(suivant.url); suivant.url = suivant.ancre = null; suivant.jeton++; };
+/** le clip de la première case fermée est prêt avant qu'on la choisisse */
+let amorce = 0; const amorcer = () => { if (amorce++ || leger()) return; const m = mots.find((x) => !vus.has(x.id)); if (m && !J.ouverte && !J.jeton) precharger(m); };
 const charger = (m) => {
-  decharger(); son.poser(m.id); J.fixe = null; g.fillStyle = "#0a0e24"; g.fillRect(0, 0, toile.width, toile.height); if (suivant.ancre === m.id && suivant.url) { enCours = suivant.url; suivant.url = suivant.ancre = null; clip.src = enCours; } else { oublier(); clip.src = `clips/${m.id}.mp4`; }
+  decharger(); son.poser(m.id); J.fixe = null; g.fillStyle = "#0a0e24"; g.fillRect(0, 0, toile.width, toile.height); if (suivant.ancre === m.id && suivant.url) { enCours = suivant.url; suivant.url = suivant.ancre = null; if (relais.src === enCours) { [clip, relais] = [relais, clip]; [clip.id, relais.id] = ["clip", "relais"]; } else clip.src = enCours; } else { oublier(); clip.src = `clips/${m.id}.mp4`; }
   const image = () => { if (!clip.getAttribute("src") || J.mot !== m) return; const i = new Image(); i.onload = () => { if (J.mot === m) { J.fixe = i; dessiner(); } }; i.src = `clips/${m.id}.webp`; };
   const lire = () => clip.play().catch((e) => { if (e.name === "NotAllowedError") image(); }); // téléphone en économie d'énergie : l'image et la fiche
   const secours = () => { if (J.mot !== m) return; if (!enCours) return image(); URL.revokeObjectURL(enCours); enCours = null; clip.src = `clips/${m.id}.mp4`; lire(); }; // Safari iOS 15 et 17.4 lisent mal une vidéo déjà en mémoire : on la reprend au réseau
@@ -139,12 +146,13 @@ const placerRegle = () => { regle.style.transform = `translateX(${(J.p * J.lw).t
 let prevu = 0, peint = 0; const peindre = () => { if (!prevu) prevu = requestAnimationFrame(peins); }, peins = (now) => { if (now - peint < 14) { prevu = requestAnimationFrame(peins); return; } prevu = 0; peint = now; placerRegle(); if (!J.anime) dessiner(); };
 const regler = (p, main) => { J.p = borne(p); if (J.anime) placerRegle(); else peindre(); if (main) { J.glisse = 0; dosage.value = Math.round(J.p * 100); figer(1200); } dosage.setAttribute("aria-valuetext", `avec sur ${Math.round(100 - J.p * 100)} % de l'image`); };
 
-const surImage = clip.requestVideoFrameCallback ? () => { J.neuve = true; if (!J.anime) dessiner(); if (J.ouverte) clip.requestVideoFrameCallback(surImage); else J.suit = false; } : () => { J.pair = !J.pair; J.neuve = true; if (J.pair && !J.anime) dessiner(); if (J.ouverte) requestAnimationFrame(surImage); else J.suit = false; };
-const suivre = () => { if (J.suit) return; J.suit = true; clip.requestVideoFrameCallback ? clip.requestVideoFrameCallback(surImage) : requestAnimationFrame(surImage); };
+const compte = clip.requestVideoFrameCallback ? (v, f) => v.requestVideoFrameCallback(f) : (v, f) => requestAnimationFrame(f);
+/** une boucle par lecteur : elle s'arrête dès que l'autre a pris le relais */
+const suivre = () => { const v = clip; if (J.suit === v) return; J.suit = v; const image = () => { if (J.suit !== v || v !== clip) return; J.pair = !J.pair; J.neuve = true; if (!J.anime && (J.pair || v.requestVideoFrameCallback)) dessiner(); if (J.ouverte) compte(v, image); else J.suit = null; }; compte(v, image); };
 
 /* ---------------------------------------------------------------- le mot qui part, l'éclat */
 /** le canvas des éclats n'existe que pendant le spectacle */
-const ouvrirEclats = () => { J.e = Math.min(1, 1500 / innerWidth); const w = Math.round(innerWidth * J.e), h = Math.round(innerHeight * J.e); if (eclats.width !== w || eclats.height !== h) { eclats.width = w; eclats.height = h; } }, fermerEclats = () => { eclats.style.visibility = "hidden"; if (eclats.width) eclats.width = eclats.height = 0; };
+const ouvrirEclats = () => { J.e = Math.min(1, 960 / innerWidth); const w = Math.round(innerWidth * J.e), h = Math.round(innerHeight * J.e); if (eclats.width !== w || eclats.height !== h) { eclats.width = w; eclats.height = h; } }, fermerEclats = () => { eclats.style.visibility = "hidden"; if (eclats.width) eclats.width = eclats.height = 0; };
 const viderEclats = () => { gx.setTransform(1, 0, 0, 1, 0, 0); gx.clearRect(0, 0, eclats.width, eclats.height); };
 function vol(u) {
   const { de: a, vers: b, S } = J, m = [mix(a[0], b[0], 0.45) - 120 * S, Math.min(a[1], b[1]) - 60 * S], en = (k) => { const q = borne(k) ** 1.5, p = 1 - q; return [p * p * a[0] + 2 * p * q * m[0] + q * q * b[0], p * p * a[1] + 2 * p * q * m[1] + q * q * b[1]]; };
@@ -179,6 +187,12 @@ function lancer() {
   J.t0 = 0; J.mode = "sans"; J.k = 0; J.parti = J.touche = J.pose = false; J.glisse = 0; J.lettres = -1; J.entree = false; J.prochain = 0; relacher(); if (!calme && !leger()) ouvrirEclats(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); suivre();
   if (calme) { J.p = 0.5; return poser(); } if (!J.anime) { J.anime = true; J.jetonAnime = J.jeton; requestAnimationFrame(tic); }
 }
+/** un cadeau déjà ouvert s'affiche tout de suite, réglette au milieu ; « Rejouer » relance le spectacle */
+function montrerVite() {
+  const m = J.mot; J.t0 = performance.now(); J.k = 1; J.p = 0; J.mode = "avec"; J.parti = J.touche = true; J.pose = false; J.glisse = 0; relacher(); salle.classList.remove("avant", "ecrit", "entree"); salle.classList.add("claque"); suivre();
+  if (clip.readyState < 3) { salle.classList.add("charge"); clip.addEventListener("playing", () => { if (J.mot === m) { salle.classList.remove("charge"); son.passer(); } }, { once: true }); } else { salle.classList.remove("charge"); son.passer(); } poser(0, true);
+}
+const connu = (m) => (m === FINAL ? !!garde.skill : vus.has(m.id));
 function tic(now) {
   if (!J.ouverte) { J.anime = false; return; } const m = J.mot; sonder(now);
   if (now < J.prochain - 3) return requestAnimationFrame(tic); J.prochain = Math.max(J.prochain + 16.67, now); // un écran à 144 Hz n'a pas besoin de 144 dessins
@@ -207,9 +221,9 @@ function toucher() { son.bruit("eclat"); queueMicrotask(son.passer); // le clip 
   vus.add(m.id); retenir(); setTimeout(() => compter(true), 120); setTimeout(() => garnir(m), 900); if (vus.size === 24) voisins(m);
 }
 /** fin du spectacle : le plan se range, la fiche arrive, la réglette glisse jusqu'au milieu */
-function poser(t = 0) {
-  J.pose = true; if (!J.touche) toucher(); J.mode = "avec"; secousse.style.transform = ""; fermerEclats(); salle.classList.remove("ecrit", "entree", "charge"); spectacle(false); regle.style.display = J.fixe ? "none" : ""; figer(2600); if (calme || J.fixe) regler(J.fixe ? 0 : 0.5); else { J.p = 0; J.glisse = t + 420; placerRegle(); if (!J.anime) { J.anime = true; requestAnimationFrame(tic); } }
-  precharger(suite()[J.mot.n % suite().length]);
+function poser(t = 0, vite) {
+  J.pose = true; if (!J.touche) toucher(); J.mode = "avec"; secousse.style.transform = ""; fermerEclats(); salle.classList.remove("ecrit", "entree"); if (!vite) salle.classList.remove("charge"); spectacle(false); regle.style.display = J.fixe ? "none" : ""; figer(2600); if (calme || J.fixe) regler(J.fixe ? 0 : 0.5); else { J.p = 0; J.glisse = t + 420; placerRegle(); if (!J.anime) { J.anime = true; requestAnimationFrame(tic); } }
+  const j = J.jeton, m = J.mot; setTimeout(() => { if (j === J.jeton && J.ouverte) precharger(voisin(m, "apres")); }, vite ? 500 : 900); // une fois le plan rangé
 }
 const voisin = (m, id) => { const l = suite(), k = l.length; return l[id === "avant" ? (m.n + k - 2) % k : m.n % k]; };
 const voisins = (m) => { for (const id of ["avant", "apres"]) { const v = voisin(m, id), b = $("#" + id), [p, mo] = allure.get(v.n); b.className = `case mini ${p}`; b.innerHTML = porte(v.n, mo); b.setAttribute("aria-label", v.n < 25 ? `Case ${v.n}` : "La surprise"); } };
@@ -234,22 +248,22 @@ $("#corps").addEventListener("click", async (e) => {
 /* ---------------------------------------------------------------- ouvrir, changer, fermer */
 const chemin = (c) => { const r = c.getBoundingClientRect(); return `translate(${r.left}px,${r.top}px) scale(${r.width / innerWidth},${r.height / innerHeight})`; };
 async function ouvrir(m, { vite = false } = {}) {
-  const j = ++J.jeton, c = caseDe(m.ancre ?? m.id), doux = !calme && !vite; J.mot = m; charger(m); racine.classList.add("dedans"); if (!vite) son.bruit("porte"); if (doux) c.classList.add("pousse");
+  const j = ++J.jeton, c = caseDe(m.ancre ?? m.id), doux = !calme && !vite, su = connu(m); J.mot = m; charger(m); racine.classList.add("dedans"); if (!vite) son.bruit("porte"); if (doux) c.classList.add("pousse");
   await dormir(doux ? 60 : 0); if (j !== J.jeton) return; remplir(m); habiller(); if (doux) { await dormir(170); if (j !== J.jeton) return; } // un petit travail à la fois : la porte pivote sans accroc
-  const d = chemin(c); plan.style.transition = "none"; montrer(true); if (vite) { J.mode = "avec"; J.p = 0; J.t0 = performance.now(); J.touche = false; suivre(); poser(0); } else lancer(); salle.focus({ preventScroll: true });
-  requestAnimationFrame(() => { plan.style.transition = ""; }); if (calme) return; eclairer([{ opacity: 0.95 }, { opacity: 0.8, offset: 0.35 }, { opacity: 0 }], 620); salle.animate([{ transform: d, opacity: 0.4 }, { opacity: 1, offset: 0.3 }, { transform: "none", opacity: 1 }], { duration: 400, easing: "cubic-bezier(.3,.8,.2,1)" });
+  const d = chemin(c); plan.style.transition = "none"; montrer(true); if (vite) { J.mode = "avec"; J.p = 0; J.t0 = performance.now(); J.touche = false; suivre(); poser(0); } else if (su) montrerVite(); else lancer(); salle.focus({ preventScroll: true });
+  requestAnimationFrame(() => { plan.style.transition = ""; }); if (calme) return; if (!leger()) eclairer([{ opacity: 0.95 }, { opacity: 0.8, offset: 0.35 }, { opacity: 0 }], 620); salle.animate(leger() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: d, opacity: 0.4 }, { opacity: 1, offset: 0.3 }, { transform: "none", opacity: 1 }], { duration: leger() ? 180 : 400, easing: "cubic-bezier(.3,.8,.2,1)" });
 }
 async function voisine(m) {
-  if (!J.ouverte) return; const j = ++J.jeton, avant = J.mot, c = caseDe(avant.ancre ?? avant.id); c.classList.remove("pousse"); if (vus.has(avant.id)) { garnir(avant); c.classList.add("vue"); }
-  history.replaceState({ case: 1 }, "", "#" + (m.ancre ?? m.id)); J.mot = m; charger(m); son.bruit("page"); eclairer([{ opacity: 0.9 }, { opacity: 0 }], 420); lancer(); await dormir(30); if (j === J.jeton) { remplir(m); await dormir(0); if (j === J.jeton) habiller(); }
+  if (!J.ouverte) return; const j = ++J.jeton, su = connu(m), avant = J.mot, c = caseDe(avant.ancre ?? avant.id); c.classList.remove("pousse"); if (vus.has(avant.id)) { garnir(avant); c.classList.add("vue"); }
+  history.replaceState({ case: 1 }, "", "#" + (m.ancre ?? m.id)); J.mot = m; charger(m); son.bruit("page"); if (!leger()) eclairer([{ opacity: su ? 0.5 : 0.9 }, { opacity: 0 }], su ? 260 : 420); if (su) { remplir(m); habiller(); montrerVite(); return; } lancer(); await dormir(30); if (j === J.jeton) { remplir(m); await dormir(0); if (j === J.jeton) habiller(); }
 }
 async function ranger() {
   if (!J.ouverte && !racine.classList.contains("dedans")) return; const j = ++J.jeton, m = J.mot, c = caseDe(m.ancre ?? m.id); for (const x of document.querySelectorAll(".pousse")) x.classList.remove("pousse"); if (vus.has(m.id)) { garnir(m); c.classList.add("vue"); } racine.classList.remove("dedans"); son.bruit("referme"); c.scrollIntoView({ block: "nearest" });
-  if (!calme && J.ouverte) await salle.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: chemin(c), opacity: 0 }], { duration: 300, easing: "cubic-bezier(.5,0,.6,1)", fill: "none" }).finished.catch(() => {});
+  clip.pause(); if (!calme && J.ouverte) await salle.animate(leger() ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: chemin(c), opacity: 0 }], { duration: leger() ? 140 : 300, easing: "cubic-bezier(.5,0,.6,1)", fill: "none" }).finished.catch(() => {});
   if (j !== J.jeton) return; montrer(false); fermerEclats(); decharger(); oublier(); neige(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); c.focus({ preventScroll: true }); if (pret() && !garde.skill) setTimeout(feter, 350);
 }
 /** revoir la vidéo */
-const calendrier = $("#calendrier"); let reprise = 0, dOu = null;
+let reprise = 0, dOu = null;
 const projeter = () => { oublier(); decharger(); racine.classList.add("dedans", "projete"); calendrier.inert = $("#hud").inert = true; cinema.revoir(reprise); };
 const rembobiner = () => { reprise = cinema.ranger(); racine.classList.remove("dedans", "projete"); calendrier.inert = $("#hud").inert = false; neige(); (dOu ?? $("#cases .case")).focus({ preventScroll: true }); };
 if (FILM) { racine.classList.add("avecfilm"); for (const b of document.querySelectorAll("[data-video]")) { b.hidden = false; b.onclick = (e) => { e.preventDefault(); if (racine.classList.contains("dedans")) return; dOu = b; history.pushState({ case: 1 }, "", "#video"); projeter(); }; } }
@@ -257,7 +271,8 @@ const pousser = (m, o) => { if (racine.classList.contains("dedans")) return; his
 const fermer = () => { if (history.state?.case) history.back(); else { history.replaceState(null, "", location.pathname + location.search); ranger(); } };
 addEventListener("popstate", async () => { if (racine.classList.contains("ferme")) return; const a = location.hash.slice(1), m = viser(), enSalle = racine.classList.contains("projete"); if (FILM && a === "video") { if (!enSalle) { await ranger(); projeter(); } return; } if (enSalle) { rembobiner(); if (!m) return; } if (m) { if (racine.classList.contains("dedans")) { if (m !== J.mot) voisine(m); } else ouvrir(m); } else ranger(); });
 $("#cases").addEventListener("click", (e) => { const b = e.target.closest(".case"); if (b === cadeau && !pret()) attendre25(); else if (b) pousser(par.get(b.dataset.ancre)); });
-$("#vers-skill").onclick = (e) => { e.preventDefault(); pousser(FINAL, { vite: true }); }; $("#fermer").onclick = fermer;
+$("#vers-skill").onclick = (e) => { e.preventDefault(); pousser(FINAL, { vite: true }); }; $("#fermer").onclick = $("#maison").onclick = fermer;
+for (const [q, e] of [["#cases", "pointerover"], ["#pas", "pointerover"], ["#cases", "pointerdown"]]) $(q).addEventListener(e, flairer, { passive: true });
 
 /* le doigt, la souris, le clavier */
 let prise = null;
