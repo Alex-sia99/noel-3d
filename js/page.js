@@ -1,6 +1,6 @@
 /** LE CALENDRIER — 24 cases, 24 mots de 3D, et une 25e : le skill. Aucune bibliothèque, aucune 3D calculée ici : des vidéos déjà rendues.
  *  Un clip = une seule vidéo, le plan « sans » en haut, le même plan « avec » en bas. On dessine l'une, l'autre, ou les deux dans un canvas. */
-import { FILM, monter } from "./film.js";
+import { FILM, monter } from "./film.js"; import { sonner } from "./son.js";
 const $ = (s, r = document) => r.querySelector(s), racine = document.documentElement, calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const debout = matchMedia("(max-width: 899px), (max-aspect-ratio: 1/1), (max-height: 480px)"), affiche = matchMedia("(max-aspect-ratio: 1/1)");
 const borne = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, k) => a + (b - a) * k, sortie = (u) => 1 - (1 - borne(u)) ** 3, hz = (i, n) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -11,6 +11,8 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLE = "noel24", garde = (() => { try { return JSON.parse(localStorage.getItem(CLE)) ?? {}; } catch { return {}; } })(), vus = new Set(garde.vus ?? []);
 if (vus.size < 24) delete garde.skill; garde.v = 2; // le nom du cadeau ne se montre qu'une fois ouvert
 const retenir = () => { try { localStorage.setItem(CLE, JSON.stringify({ ...garde, vus: [...vus] })); } catch { /* navigation privée */ } };
+
+const son = sonner({ garde, retenir: () => retenir(), clip: $("#clip") });
 
 /* ---------------------------------------------------------------- les cases */
 const ORDRE = [7, 19, 2, 14, 23, 10, 5, 16, 21, 12, 1, 8, 24, 3, 17, 9, 20, 6, 13, 22, 4, 15, 18, 11];
@@ -33,12 +35,12 @@ const gagnes = () => vus.size + (garde.skill ? 1 : 0);
 const cadeau = caseDe("skill"), etiquette = $(".titre", cadeau), pret = () => !!garde.skill || vus.size >= 24, reste = () => `ncore ${24 - vus.size}\u00a0case${vus.size < 23 ? "s" : ""}`, suite = () => (pret() ? TOUS : mots);
 const emballer = () => { if (garde.skill && !cadeau.classList.contains("vue")) { $(".dedans-case", cadeau).innerHTML = `<img src="clips/final.webp" alt="" decoding="async">${nomDe(FINAL)}`; cadeau.classList.add("vue"); } etiquette.textContent = "Surprise"; cadeau.classList.remove("dit"); cadeau.setAttribute("aria-label", garde.skill ? "Le skill creation-3d" : pret() ? "Ta surprise est prête" : `Surprise, e${reste()} à ouvrir`); $("#vers-skill").hidden = !garde.skill; };
 const remuer = (images, ms) => (calme ? null : cadeau.animate(images, { duration: ms, easing: "ease-in-out" }));
-const attendre25 = () => { etiquette.textContent = "E" + reste(); cadeau.classList.add("dit"); remuer([0, -4, 4, -3.5, 3, -1.5, 0].map((d) => ({ transform: `rotate(${d}deg)` })), 520); clearTimeout(cadeau._m); cadeau._m = setTimeout(emballer, 2400); };
-const feter = () => { remuer([0, -3, 3, -4, 4, -5, 5, 0].map((d, i) => ({ transform: `scale(${1 + i * 0.012}) rotate(${d}deg)` })), 1300); setTimeout(() => { if (!racine.classList.contains("dedans")) pousser(FINAL); }, calme ? 600 : 1300); };
+const attendre25 = () => { son.bruit("remue"); etiquette.textContent = "E" + reste(); cadeau.classList.add("dit"); remuer([0, -4, 4, -3.5, 3, -1.5, 0].map((d) => ({ transform: `rotate(${d}deg)` })), 520); clearTimeout(cadeau._m); cadeau._m = setTimeout(emballer, 2400); };
+const feter = () => { son.bruit("grelots"); remuer([0, -3, 3, -4, 4, -5, 5, 0].map((d, i) => ({ transform: `scale(${1 + i * 0.012}) rotate(${d}deg)` })), 1300); setTimeout(() => { if (!racine.classList.contains("dedans")) pousser(FINAL); }, calme ? 600 : 1300); };
 const viser = () => { const m = par.get(decodeURIComponent(location.hash.slice(1))); return m === FINAL && !pret() ? undefined : m; };
 
 $("#blocs").innerHTML = "<i></i>".repeat(25); const blocs = [...$("#blocs").children];
-const compter = (saut) => { const n = gagnes(), s = n > 1 ? "x" : ""; $("#nb").textContent = n; $("#legende").innerHTML = `Cadeau${s}<em> ouvert${s && "s"}</em>`; blocs.forEach((b, i) => b.classList.toggle("on", i < 24 ? i < vus.size : !!garde.skill)); racine.classList.toggle("complet", vus.size >= 24); racine.classList.toggle("tout", !!garde.skill); emballer(); if (saut && !calme) for (const e of [blocs[garde.skill && vus.size >= 24 ? 24 : vus.size - 1], $("#nb")]) e.animate([{ transform: "scale(1)" }, { transform: "scale(1.7)", offset: 0.3 }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,1.8,.4,1)" }); };
+const compter = (saut) => { const n = gagnes(), s = n > 1 ? "x" : ""; $("#nb").textContent = n; $("#legende").innerHTML = `Cadeau${s}<em> ouvert${s && "s"}</em>`; blocs.forEach((b, i) => b.classList.toggle("on", i < 24 ? i < vus.size : !!garde.skill)); racine.classList.toggle("complet", vus.size >= 24); racine.classList.toggle("tout", !!garde.skill); emballer(); if (saut) son.gagner(n); if (saut && !calme) for (const e of [blocs[garde.skill && vus.size >= 24 ? 24 : vus.size - 1], $("#nb")]) e.animate([{ transform: "scale(1)" }, { transform: "scale(1.7)", offset: 0.3 }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,1.8,.4,1)" }); };
 compter();
 
 /* ---------------------------------------------------------------- ce qui coûte : une neige en un seul petit canvas, des boucles à 60 images/s, et un mode léger que la page prend seule */
@@ -78,7 +80,7 @@ document.addEventListener("visibilitychange", () => { if (parti || !boucle.hasAt
 $("#accueil").onclick = () => { // quoi que fasse le réseau, l'image bouge tout de suite et la lumière part au plus tard à 1,7 s
   if (parti) return; parti = true; if (!racine.classList.contains("vivante")) calmer(); if (premiere) cinema.armer(); if (calme) return entrer(); preparer(); racine.classList.add("elan"); let fait = false, joue = false;
   const finir = () => { if (fait) return; fait = true; eclair(entrer); setTimeout(() => { lumiere.style.background = ""; }, 1300); }; // la vidéo finit sur ce crème uni
-  film.onplaying = () => { if (fait || joue) return; joue = true; lumiere.style.background = "#fff3d6"; racine.classList.add("joue"); setTimeout(calmer, 300); setTimeout(finir, ((film.duration || 3.5) - film.currentTime - 0.6) * 1000); if (!premiere) amorcer(); };
+  film.onplaying = () => { if (fait || joue) return; joue = true; son.bruit("cadeau"); lumiere.style.background = "#fff3d6"; racine.classList.add("joue"); setTimeout(calmer, 300); setTimeout(finir, ((film.duration || 3.5) - film.currentTime - 0.6) * 1000); if (!premiere) amorcer(); };
   film.onerror = finir; setTimeout(() => { if (!joue) finir(); }, 1700); film.play().catch(() => {});
 };
 if (racine.classList.contains("ferme")) (document.readyState === "complete" ? Promise.resolve() : new Promise((r) => addEventListener("load", r, { once: true }))).then(() => setTimeout(vivre, 100));
@@ -109,7 +111,7 @@ let amorce = 0; async function amorcer() {
 }
 let enCours = null;
 const charger = (m) => {
-  decharger(); J.fixe = null; g.fillStyle = "#0a0e24"; g.fillRect(0, 0, toile.width, toile.height); if (suivant.ancre === m.id && suivant.url) { enCours = suivant.url; suivant.url = suivant.ancre = null; clip.src = enCours; } else { oublier(); clip.src = `clips/${m.id}.mp4`; }
+  decharger(); son.poser(m.id); J.fixe = null; g.fillStyle = "#0a0e24"; g.fillRect(0, 0, toile.width, toile.height); if (suivant.ancre === m.id && suivant.url) { enCours = suivant.url; suivant.url = suivant.ancre = null; clip.src = enCours; } else { oublier(); clip.src = `clips/${m.id}.mp4`; }
   const image = () => { if (!clip.getAttribute("src") || J.mot !== m) return; const i = new Image(); i.onload = () => { if (J.mot === m) { J.fixe = i; dessiner(); } }; i.src = `clips/${m.id}.webp`; };
   const lire = () => clip.play().catch((e) => { if (e.name === "NotAllowedError") image(); }); // téléphone en économie d'énergie : l'image et la fiche
   const secours = () => { if (J.mot !== m) return; if (!enCours) return image(); URL.revokeObjectURL(enCours); enCours = null; clip.src = `clips/${m.id}.mp4`; lire(); }; // Safari iOS 15 et 17.4 lisent mal une vidéo déjà en mémoire : on la reprend au réseau
@@ -185,8 +187,8 @@ function tic(now) {
   }
   const t = now - J.t0;
   if (!J.pose) {
-    if (!J.parti) { const txt = m.tape ?? "+ " + m.mot.toLowerCase(), n = Math.floor(borne((t - 140) / 640) * txt.length); if (n !== J.lettres) { J.lettres = n; tapee.textContent = txt.slice(0, n); } if (t > J.sans - 240 && !J.entree) { J.entree = true; salle.classList.add("entree"); } }
-    if (t >= J.sans && !J.parti) { J.parti = true; const b = $("#tape").getBoundingClientRect(); J.de = [b.left + Math.min(b.width * 0.5, 150), b.top + b.height * 0.62]; eclats.style.visibility = "inherit"; salle.classList.remove("ecrit", "entree"); }
+    if (!J.parti) { const txt = m.tape ?? "+ " + m.mot.toLowerCase(), n = Math.floor(borne((t - 140) / 640) * txt.length); if (n !== J.lettres) { if (n > 0) son.bruit("frappe", 0.6 + 0.4 * hz(n, 7), 0.9 + 0.2 * hz(n, 3)); J.lettres = n; tapee.textContent = txt.slice(0, n); } if (t > J.sans - 240 && !J.entree) { J.entree = true; salle.classList.add("entree"); } }
+    if (t >= J.sans && !J.parti) { J.parti = true; son.bruit("vol"); const b = $("#tape").getBoundingClientRect(); J.de = [b.left + Math.min(b.width * 0.5, 150), b.top + b.height * 0.62]; eclats.style.visibility = "inherit"; salle.classList.remove("ecrit", "entree"); }
     if (leger()) { /* sans éclats */ } else if (J.parti && t < J.imp + 360) { viderEclats(); gx.setTransform(J.e, 0, 0, J.e, 0, 0); if (t < J.imp) vol((t - J.sans) / VOL); else eclat(borne((t - J.imp) / 340)); } else if (eclats.width && t >= J.imp + 360) fermerEclats();
     if (t >= J.imp) {
       if (!J.touche) { toucher(); if (COUPS[m.id] && !J.fixe) clip.currentTime = 0; } J.k = borne((t - J.imp) / OUV); J.mode = J.k < 1 ? "bulle" : "avec"; J.p = 0;
@@ -200,7 +202,7 @@ function tic(now) {
 /** la vignette et le mot derrière la porte */
 function garnir(m) { const c = caseDe(m.id), d = $(".dedans-case", c); if (d.firstChild) return; c.setAttribute("aria-label", `${typo(m.mot)}, case ${m.n}`); d.innerHTML = `<img src="clips/${m.id}-p.webp" alt="" decoding="async">${nomDe(m)}`; }
 /** le mot a touché l'image : il est gagné */
-function toucher() {
+function toucher() { son.bruit("eclat"); queueMicrotask(son.passer); // le clip vient de repartir du début : son bruit se cale dessus
   J.touche = true; J.mode = J.fixe ? "avec" : "bulle"; salle.classList.remove("avant"); salle.classList.add("claque"); const m = J.mot, neuf = m.n < 25 && !vus.has(m.id); if (!neuf) return;
   vus.add(m.id); retenir(); setTimeout(() => compter(true), 120); setTimeout(() => garnir(m), 900); if (vus.size === 24) voisins(m);
 }
@@ -232,17 +234,17 @@ $("#corps").addEventListener("click", async (e) => {
 /* ---------------------------------------------------------------- ouvrir, changer, fermer */
 const chemin = (c) => { const r = c.getBoundingClientRect(); return `translate(${r.left}px,${r.top}px) scale(${r.width / innerWidth},${r.height / innerHeight})`; };
 async function ouvrir(m, { vite = false } = {}) {
-  const j = ++J.jeton, c = caseDe(m.ancre ?? m.id), doux = !calme && !vite; J.mot = m; charger(m); racine.classList.add("dedans"); if (doux) c.classList.add("pousse");
+  const j = ++J.jeton, c = caseDe(m.ancre ?? m.id), doux = !calme && !vite; J.mot = m; charger(m); racine.classList.add("dedans"); if (!vite) son.bruit("porte"); if (doux) c.classList.add("pousse");
   await dormir(doux ? 60 : 0); if (j !== J.jeton) return; remplir(m); habiller(); if (doux) { await dormir(170); if (j !== J.jeton) return; } // un petit travail à la fois : la porte pivote sans accroc
   const d = chemin(c); plan.style.transition = "none"; montrer(true); if (vite) { J.mode = "avec"; J.p = 0; J.t0 = performance.now(); J.touche = false; suivre(); poser(0); } else lancer(); salle.focus({ preventScroll: true });
   requestAnimationFrame(() => { plan.style.transition = ""; }); if (calme) return; eclairer([{ opacity: 0.95 }, { opacity: 0.8, offset: 0.35 }, { opacity: 0 }], 620); salle.animate([{ transform: d, opacity: 0.4 }, { opacity: 1, offset: 0.3 }, { transform: "none", opacity: 1 }], { duration: 400, easing: "cubic-bezier(.3,.8,.2,1)" });
 }
 async function voisine(m) {
   if (!J.ouverte) return; const j = ++J.jeton, avant = J.mot, c = caseDe(avant.ancre ?? avant.id); c.classList.remove("pousse"); if (vus.has(avant.id)) { garnir(avant); c.classList.add("vue"); }
-  history.replaceState({ case: 1 }, "", "#" + (m.ancre ?? m.id)); J.mot = m; charger(m); eclairer([{ opacity: 0.9 }, { opacity: 0 }], 420); lancer(); await dormir(30); if (j === J.jeton) { remplir(m); await dormir(0); if (j === J.jeton) habiller(); }
+  history.replaceState({ case: 1 }, "", "#" + (m.ancre ?? m.id)); J.mot = m; charger(m); son.bruit("page"); eclairer([{ opacity: 0.9 }, { opacity: 0 }], 420); lancer(); await dormir(30); if (j === J.jeton) { remplir(m); await dormir(0); if (j === J.jeton) habiller(); }
 }
 async function ranger() {
-  if (!J.ouverte && !racine.classList.contains("dedans")) return; const j = ++J.jeton, m = J.mot, c = caseDe(m.ancre ?? m.id); for (const x of document.querySelectorAll(".pousse")) x.classList.remove("pousse"); if (vus.has(m.id)) { garnir(m); c.classList.add("vue"); } racine.classList.remove("dedans"); c.scrollIntoView({ block: "nearest" });
+  if (!J.ouverte && !racine.classList.contains("dedans")) return; const j = ++J.jeton, m = J.mot, c = caseDe(m.ancre ?? m.id); for (const x of document.querySelectorAll(".pousse")) x.classList.remove("pousse"); if (vus.has(m.id)) { garnir(m); c.classList.add("vue"); } racine.classList.remove("dedans"); son.bruit("referme"); c.scrollIntoView({ block: "nearest" });
   if (!calme && J.ouverte) await salle.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: chemin(c), opacity: 0 }], { duration: 300, easing: "cubic-bezier(.5,0,.6,1)", fill: "none" }).finished.catch(() => {});
   if (j !== J.jeton) return; montrer(false); fermerEclats(); decharger(); oublier(); neige(); salle.classList.remove("claque", "ecrit", "entree"); salle.classList.add("avant"); spectacle(true); c.focus({ preventScroll: true }); if (pret() && !garde.skill) setTimeout(feter, 350);
 }
@@ -284,4 +286,4 @@ if (FILM && !attend && location.hash === "#video") { history.replaceState(null, 
 const repos = (f) => (window.requestIdleCallback ?? ((g) => setTimeout(g, 200)))(f, { timeout: 2500 });
 if (racine.classList.contains("offert")) addEventListener("load", () => setTimeout(amorcer, 900), { once: true }); if (document.readyState === "complete" && racine.classList.contains("offert")) setTimeout(amorcer, 900);
 repos(() => { if (J.mot) return; J.mot = mots[0]; remplir(J.mot); repos(() => { habiller(); repos(() => { if (!J.ouverte && !leger()) { J.de = [0, 0]; ouvrirEclats(); vol(0.5); eclat(0.3); fermerEclats(); } }); }); });
-if (racine.classList.contains("offert")) neige(); performance.mark("pret"); window.__page = { J, vus, precharger, suivant };
+if (racine.classList.contains("offert")) neige(); performance.mark("pret"); window.__page = { J, vus, precharger, suivant, son };

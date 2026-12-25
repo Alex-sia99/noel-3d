@@ -58,9 +58,9 @@ button, input { font: inherit; color: inherit; }
 .croix { display: none; width: 48px; height: 48px; padding: 0; border: 3px solid var(--encre); border-radius: 12px; background: #fff; box-shadow: 0 4px 0 var(--encre); cursor: pointer; }
 .croix svg { width: 24px; height: 24px; margin: auto; display: block; fill: none; stroke: var(--encre); stroke-width: 4; stroke-linecap: round; }
 .croix:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--encre); }
-.dedans .croix { display: block; } .dedans .liens { display: none; }
+.dedans .croix, .sourdine { display: block; } .dedans .liens, .silence .sourdine .on, html:not(.silence) .sourdine .off { display: none; } .droite { display: flex; gap: 10px; align-items: center; } .sourdine svg { stroke-width: 2.6; } .sourdine .plein { fill: var(--encre); stroke-linejoin: round; }
 .liens { display: flex; gap: 10px; } .film { background: var(--nuit2); color: #fff; gap: 7px; } .film svg { width: .95em; height: .95em; fill: var(--or); flex: none; }
-@media (max-width: 480px) { .liens { gap: 8px; } .liens .touche { font-size: 16px; padding: 0 12px; white-space: nowrap; } .compte em { display: none; } .avecfilm.tout:not(.dedans) .legende { display: none; } }
+@media (max-width: 480px) { .liens { gap: 8px; } .liens .touche { font-size: 16px; padding: 0 12px; white-space: nowrap; } .compte em { display: none; } .avecfilm.tout:not(.dedans) .legende { display: none; } .droite { gap: 8px; } .tout .liens .film { width: 44px; padding: 0; justify-content: center; font-size: 0; } .tout .film svg { width: 18px; height: 18px; } }
 
 /* le calendrier */
 .calendrier { position: relative; max-width: 1320px; margin: 0 auto; min-height: 100vh; min-height: 100svh; padding: calc(var(--hud) + var(--haut)) var(--m) calc(30px + var(--bas)); display: grid; grid-template-rows: auto 1fr; gap: 18px; }
